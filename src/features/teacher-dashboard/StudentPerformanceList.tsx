@@ -3,8 +3,8 @@ import type { StudentPerformance } from '../../types';
 
 interface StudentPerformanceListProps {
   students: StudentPerformance[];
-  selectedStudentId: number | null;
-  generatingStudentId: number | null;
+  selectedStudentId: string | null;
+  generatingStudentId: string | null;
   onSelectStudent: (student: StudentPerformance) => void;
   onGenerateReport: (student: StudentPerformance) => void;
 }
@@ -32,7 +32,10 @@ export function StudentPerformanceList({
             const isGenerating = generatingStudentId === student.studentID;
 
             return (
-              <li key={student.studentID} className="dq-list__item">
+              <li
+                key={student.studentID}
+                className={`dq-list__item ${isSelected ? 'is-selected' : ''}`}
+              >
                 <div>
                   <strong>{student.name}</strong>
                   <div className="dq-row">
@@ -45,6 +48,9 @@ export function StudentPerformanceList({
                       label={`${totalPoints} pts`}
                       tone="success"
                     />
+                    {!student.teacherID && (
+                      <StatusBadge label="Unassigned" tone="warning" />
+                    )}
                   </div>
                 </div>
 
@@ -57,7 +63,7 @@ export function StudentPerformanceList({
                   </Button>
                   <Button
                     variant="primary"
-                    disabled={isGenerating}
+                    disabled={isGenerating || !student.teacherID}
                     onClick={() => onGenerateReport(student)}
                   >
                     {isGenerating ? 'Generating...' : 'Generate Report'}

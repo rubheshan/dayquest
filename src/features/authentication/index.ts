@@ -1,2 +1,5 @@
 export { LoginPage } from './LoginPage';
-export { login, logout } from './authService';
+export { AuthProvider } from './AuthProvider';
+export { RequireRole } from './RequireRole';
+export { useAuth } from './authContext';
+export { login, signUp, logout } from './authService';

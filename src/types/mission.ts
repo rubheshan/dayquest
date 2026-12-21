@@ -3,6 +3,12 @@ export interface Guidance {
   audioInstruction: string;
 }
 
+export interface ActivityReward {
+  rewardID: number;
+  points: number;
+  badge: string;
+}
+
 export interface Activity {
   activityID: number;
   missionID: number;
@@ -10,6 +16,7 @@ export interface Activity {
   taskName: string;
   instructions: string;
   guidance: Guidance;
+  reward?: ActivityReward | null;
 }
 
 export interface Mission {

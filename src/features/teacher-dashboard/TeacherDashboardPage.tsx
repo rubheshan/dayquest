@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Card } from '../../components';
+import { useAuth } from '../authentication';
 import type { Progress, Report, StudentPerformance } from '../../types';
 import { ReportPreview } from './ReportPreview';
 import { StudentPerformanceList } from './StudentPerformanceList';
@@ -9,8 +10,21 @@ import {
   viewDashboard,
   viewLearningProgress,
 } from './teacherService';
+import { toCsv } from './reportSummary';
+
+function downloadCsv(text: string) {
+  const url = URL.createObjectURL(
+    new Blob(['\uFEFF' + text], { type: 'text/csv;charset=utf-8' }),
+  );
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'dayquest-students.csv';
+  link.click();
+  URL.revokeObjectURL(url);
+}
 
 export function TeacherDashboardPage() {
+  const { user } = useAuth();
   const [students, setStudents] = useState<StudentPerformance[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
   const [selectedStudent, setSelectedStudent] =
@@ -20,14 +34,19 @@ export function TeacherDashboardPage() {
   );
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState(false);
-  const [generatingStudentId, setGeneratingStudentId] = useState<number | null>(
+  const [generatingStudentId, setGeneratingStudentId] = useState<string | null>(
     null,
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const latestSelection = useRef<string | null>(null);
+
   const handleRefresh = useCallback(async () => {
     setLoadingDashboard(true);
     setErrorMessage(null);
+    latestSelection.current = null;
+    setSelectedStudent(null);
+    setSelectedProgress(null);
 
     try {
       const data = await viewDashboard();
@@ -73,14 +92,17 @@ export function TeacherDashboardPage() {
   }, []);
 
   async function handleSelectStudent(student: StudentPerformance) {
+    latestSelection.current = student.studentID;
     setSelectedStudent(student);
     setLoadingProgress(true);
     setErrorMessage(null);
 
     try {
       const progress = await viewLearningProgress(student.studentID);
+      if (latestSelection.current !== student.studentID) return;
       setSelectedProgress(progress);
     } catch (err) {
+      if (latestSelection.current !== student.studentID) return;
       setErrorMessage(
         err instanceof Error
           ? err.message
@@ -88,7 +110,7 @@ export function TeacherDashboardPage() {
       );
       setSelectedProgress(student.progress);
     } finally {
-      setLoadingProgress(false);
+      if (latestSelection.current === student.studentID) setLoadingProgress(false);
     }
   }
 
@@ -97,7 +119,7 @@ export function TeacherDashboardPage() {
     setErrorMessage(null);
 
     try {
-      const createdReport = await generateReport(student);
+      const createdReport = await generateReport(student, user?.teacherID ?? null);
       setReports((prev) => [createdReport, ...prev]);
     } catch (err) {
       setErrorMessage(
@@ -124,13 +146,23 @@ export function TeacherDashboardPage() {
           </p>
         </div>
 
-        <Button
-          variant="outline"
-          disabled={loadingDashboard}
-          onClick={() => void handleRefresh()}
-        >
-          {loadingDashboard ? 'Refreshing...' : 'Refresh'}
-        </Button>
+        <div className="dq-row">
+          <Button
+            variant="outline"
+            disabled={loadingDashboard || students.length === 0}
+            onClick={() => downloadCsv(toCsv(students))}
+          >
+            Download CSV
+          </Button>
+
+          <Button
+            variant="outline"
+            disabled={loadingDashboard}
+            onClick={() => void handleRefresh()}
+          >
+            {loadingDashboard ? 'Refreshing...' : 'Refresh'}
+          </Button>
+        </div>
       </div>
 
       {errorMessage && (

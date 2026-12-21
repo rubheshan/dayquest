@@ -26,7 +26,7 @@ export function ReportPreview({ reports }: ReportPreviewProps) {
                   Report #{report.reportID} • Date: {report.reportDate}
                 </small>
               </div>
-              <StatusBadge label={`${report.totalPoints} pts`} tone="info" />
+              <StatusBadge label={`${report.totalPoints} pts now`} tone="info" />
             </div>
           ))}
         </div>

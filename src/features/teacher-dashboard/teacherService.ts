@@ -1,6 +1,14 @@
-import type { Progress, Report, StudentPerformance } from '../../types';
+import type {
+  MissionProgress,
+  Progress,
+  Report,
+  StudentPerformance,
+} from '../../types';
+import { buildReportSummary } from './reportSummary';
 import {
+  buildProgressFromRecords,
   supabaseTeacherReportingRepository,
+  type ActivityCompletionRecord,
   type ReportRecord,
   type TeacherReportingRepository,
 } from './teacherReportingRepository';
@@ -21,17 +29,11 @@ function hydrateReport(
     studentID: record.studentID,
     studentName,
     reportDate: record.reportDate,
-    completedTasksCount: progress?.completedTasks.length ?? 0,
-    totalPoints: progress?.totalPoints ?? 0,
+    completedTasksCount:
+      record.data?.completedTasksCount ?? progress?.completedTasks.length ?? 0,
+    totalPoints: record.data?.totalPoints ?? progress?.totalPoints ?? 0,
     summary: record.summary,
   };
-}
-
-function buildReportSummary(student: StudentPerformance): string {
-  const completedCount = student.progress?.completedTasks.length ?? 0;
-  const totalPoints = student.progress?.totalPoints ?? 0;
-
-  return `${student.name} (${student.learningLevel}) has completed ${completedCount} task(s) and earned ${totalPoints} point(s).`;
 }
 
 /**
@@ -44,32 +46,56 @@ export function createTeacherReportingService(
 ) {
   return {
     async viewDashboard(): Promise<TeacherDashboardData> {
-      const [students, progressList, reportRecords] = await Promise.all([
-        repository.getStudents(),
-        repository.getAllProgress(),
-        repository.getReports(),
-      ]);
+      const [students, missionProgressList, completions, reportRecords] =
+        await Promise.all([
+          repository.getStudents(),
+          repository.getAllMissionProgress(),
+          repository.getActivityCompletions(),
+          repository.getReports(),
+        ]);
 
-      const progressByStudentId = new Map<number, Progress>(
-        progressList.map((entry) => [entry.studentID, entry]),
-      );
+      const missionsByStudent = new Map<string, MissionProgress[]>();
+      for (const entry of missionProgressList) {
+        const list = missionsByStudent.get(entry.studentID) ?? [];
+        list.push(entry);
+        missionsByStudent.set(entry.studentID, list);
+      }
+
+      const completionsByStudent = new Map<string, ActivityCompletionRecord[]>();
+      for (const entry of completions) {
+        const list = completionsByStudent.get(entry.studentID) ?? [];
+        list.push(entry);
+        completionsByStudent.set(entry.studentID, list);
+      }
+
+      const progressByStudentId = new Map<string, Progress | null>();
       const studentById = new Map(
         students.map((student) => [student.studentID, student]),
       );
 
-      const performanceList: StudentPerformance[] = students.map((student) => ({
-        studentID: student.studentID,
-        name: student.name,
-        learningLevel: student.learningLevel,
-        progress: progressByStudentId.get(student.studentID) ?? null,
-      }));
+      const performanceList: StudentPerformance[] = students.map((student) => {
+        const progress = buildProgressFromRecords(
+          student.studentID,
+          missionsByStudent.get(student.studentID) ?? [],
+          completionsByStudent.get(student.studentID) ?? [],
+        );
+        progressByStudentId.set(student.studentID, progress);
+
+        return {
+          studentID: student.studentID,
+          name: student.name,
+          learningLevel: student.learningLevel,
+          teacherID: student.teacherID,
+          progress,
+        };
+      });
 
       const reports: Report[] = reportRecords.map((record) => {
         const student = studentById.get(record.studentID);
         const progress = progressByStudentId.get(record.studentID) ?? null;
         return hydrateReport(
           record,
-          student?.name ?? `Student #${record.studentID}`,
+          student?.name ?? 'Student',
           progress,
         );
       });
@@ -80,22 +106,36 @@ export function createTeacherReportingService(
       };
     },
 
-    async viewLearningProgress(studentID: number): Promise<Progress | null> {
-      return repository.getProgressByStudentId(studentID);
+    async viewLearningProgress(studentID: string): Promise<Progress | null> {
+      const [missions, completions] = await Promise.all([
+        repository.getMissionProgressByStudentId(studentID),
+        repository.getActivityCompletions(studentID),
+      ]);
+      return buildProgressFromRecords(studentID, missions, completions);
     },
 
     async generateReport(
       student: StudentPerformance,
-      teacherID: number | null = null,
+      teacherID: string | null,
     ): Promise<Report> {
+      if (!teacherID) {
+        throw new Error('Only signed-in teachers can generate reports.');
+      }
+
       const reportDate = new Date().toISOString().slice(0, 10);
       const summary = buildReportSummary(student);
+      const completedTasksCount = student.progress?.completedTasks.length ?? 0;
+      const totalPoints = student.progress?.totalPoints ?? 0;
 
       const created = await repository.createReport({
         teacherID,
         studentID: student.studentID,
         reportDate,
         summary,
+        data: {
+          completedTasksCount,
+          totalPoints,
+        },
       });
 
       return hydrateReport(created, student.name, student.progress);
@@ -106,9 +146,9 @@ export function createTeacherReportingService(
 const defaultService = createTeacherReportingService();
 
 export const viewDashboard = () => defaultService.viewDashboard();
-export const viewLearningProgress = (studentID: number) =>
+export const viewLearningProgress = (studentID: string) =>
   defaultService.viewLearningProgress(studentID);
 export const generateReport = (
   student: StudentPerformance,
-  teacherID: number | null = null,
+  teacherID: string | null,
 ) => defaultService.generateReport(student, teacherID);

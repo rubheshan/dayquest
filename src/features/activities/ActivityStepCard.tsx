@@ -21,11 +21,11 @@ export function ActivityStepCard({
       subtitle={activity.instructions}
     >
       <div className="dq-stack">
-        <StatusBadge label={`Activity #${activity.activityID}`} tone="info" />
+        <StatusBadge label={`Task #${stepNumber}`} tone="info" />
         <GuidancePanel guidance={activity.guidance} />
-        <div className="dq-actions">
+        <div className="dq-row">
           <Button variant="primary" onClick={onCompleteStep}>
-            Complete Step
+            I Did This Step!
           </Button>
         </div>
       </div>

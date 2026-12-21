@@ -5,18 +5,29 @@ export interface Reward {
   title: string;
 }
 
-export interface Progress {
+export interface MissionProgress {
   progressID: number;
-  studentID: number;
+  studentID: string;
+  missionID: number;
+  missionTitle: string;
+  completedTasksCount: number;
+  totalPoints: number;
+  status: 'in_progress' | 'completed';
+  updatedAt: string;
+}
+
+export interface Progress {
+  studentID: string;
   completedTasks: string[];
   totalPoints: number;
-  updatedAt: string;
+  missions: MissionProgress[];
+  updatedAt: string | null;
 }
 
 export interface Report {
   reportID: number;
-  teacherID: number | null;
-  studentID: number;
+  teacherID: string | null;
+  studentID: string;
   studentName: string;
   reportDate: string;
   completedTasksCount: number;
@@ -25,15 +36,16 @@ export interface Report {
 }
 
 export interface StudentPerformance {
-  studentID: number;
+  studentID: string;
   name: string;
   learningLevel: string;
+  teacherID: string | null;
   progress: Progress | null;
 }
 
 export interface PendingSyncItem {
   id: string;
-  type: 'progress_update' | 'reward_claim';
+  type: 'activity_completion' | 'progress_update' | 'reward_claim';
   payload: Record<string, unknown>;
   createdAt: string;
 }

@@ -1,20 +1,22 @@
 export type UserRole = 'student' | 'teacher';
 
 export interface User {
-  userID: number;
+  userID: string;
   username: string;
+  fullName: string;
   role: UserRole;
 }
 
 export interface Student extends User {
   role: 'student';
-  studentID: number;
+  studentID: string;
   name: string;
   learningLevel: string;
+  teacherID: string | null;
 }
 
 export interface Teacher extends User {
   role: 'teacher';
-  teacherID: number;
+  teacherID: string;
   name: string;
 }
