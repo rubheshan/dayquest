@@ -15,12 +15,20 @@ export interface Progress {
 
 export interface Report {
   reportID: number;
+  teacherID: number | null;
   studentID: number;
   studentName: string;
   reportDate: string;
-  completedMissionsCount: number;
+  completedTasksCount: number;
   totalPoints: number;
   summary: string;
+}
+
+export interface StudentPerformance {
+  studentID: number;
+  name: string;
+  learningLevel: string;
+  progress: Progress | null;
 }
 
 export interface PendingSyncItem {

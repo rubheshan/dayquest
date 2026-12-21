@@ -363,3 +363,16 @@ a {
   font-weight: 700;
   color: var(--dq-primary);
 }
+
+.dq-error {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--dq-warning-bg);
+  color: var(--dq-warning-text);
+  font-weight: 600;
+}
+
+.dq-empty {
+  color: var(--dq-muted);
+  font-style: italic;
+}

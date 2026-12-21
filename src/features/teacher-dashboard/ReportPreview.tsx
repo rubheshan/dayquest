@@ -8,21 +8,29 @@ interface ReportPreviewProps {
 export function ReportPreview({ reports }: ReportPreviewProps) {
   return (
     <Card
-      title="Student Progress Reports"
-      subtitle="Teacher Reporting Module preview"
+      title="Generated Reports"
+      subtitle="Evaluations generated from student progress records"
     >
-      <div className="dq-stack">
-        {reports.map((report) => (
-          <div key={report.reportID} className="dq-report-row">
-            <div>
-              <strong>{report.studentName}</strong>
-              <p>{report.summary}</p>
-              <small>Report Date: {report.reportDate}</small>
+      {reports.length === 0 ? (
+        <p className="dq-empty">
+          No reports generated yet. Use "Generate Report" for a student above.
+        </p>
+      ) : (
+        <div className="dq-stack">
+          {reports.map((report) => (
+            <div key={report.reportID} className="dq-report-row">
+              <div>
+                <strong>{report.studentName}</strong>
+                <p>{report.summary}</p>
+                <small className="dq-muted">
+                  Report #{report.reportID} • Date: {report.reportDate}
+                </small>
+              </div>
+              <StatusBadge label={`${report.totalPoints} pts`} tone="info" />
             </div>
-            <StatusBadge label={`${report.totalPoints} pts`} tone="info" />
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </Card>
   );
 }

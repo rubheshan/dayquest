@@ -1,3 +1,11 @@
 export { TeacherDashboardPage } from './TeacherDashboardPage';
+export { StudentPerformanceList } from './StudentPerformanceList';
+export { StudentProgressPanel } from './StudentProgressPanel';
 export { ReportPreview } from './ReportPreview';
-export { viewDashboard, generateReport } from './teacherService';
+export {
+  createTeacherReportingService,
+  viewDashboard,
+  viewLearningProgress,
+  generateReport,
+} from './teacherService';
+export type { TeacherReportingRepository } from './teacherReportingRepository';
