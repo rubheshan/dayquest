@@ -6,6 +6,8 @@ import {
   SYNC_QUEUE_EVENT,
 } from './syncQueue';
 
+const RETRY_INTERVAL_MS = 30_000;
+
 export function SyncStatusBar() {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -27,11 +29,18 @@ export function SyncStatusBar() {
     window.addEventListener('offline', onOffline);
     window.addEventListener(SYNC_QUEUE_EVENT, refreshCount);
 
-    if (navigator.onLine && getPendingSyncItems().length > 0) {
-      void flushSyncQueue().then(setPendingCount);
-    }
+    const syncIfPending = () => {
+      if (navigator.onLine && getPendingSyncItems().length > 0) {
+        void flushSyncQueue().then(setPendingCount);
+      }
+    };
+
+    syncIfPending();
+    // Weak Wi-Fi can fail a save without ever firing the "online" event.
+    const retryTimer = window.setInterval(syncIfPending, RETRY_INTERVAL_MS);
 
     return () => {
+      window.clearInterval(retryTimer);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       window.removeEventListener(SYNC_QUEUE_EVENT, refreshCount);
