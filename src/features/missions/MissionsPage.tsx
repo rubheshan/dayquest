@@ -1,66 +1,57 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Button, Card, StatusBadge } from '../../components';
-import type { Mission } from '../../types';
+import { Card } from '../../components';
+import type { Mission, MissionProgress } from '../../types';
+import { useAuth } from '../authentication';
+import { getProgress } from '../progress';
+import { MissionCard } from './MissionCard';
 import { viewMissions } from './missionService';
+import { hasSavedSession } from './missionSession';
+import { getMissionStatus } from './missionStatus';
 
 export function MissionsPage() {
-  const [missions, setMissions] = useState<Mission[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const studentID = user?.studentID ?? null;
+  const [missions, setMissions] = useState<Mission[] | null>(null);
+  const [progress, setProgress] = useState<MissionProgress[]>([]);
 
+  // Loaded separately, so slow progress never holds back the missions.
   useEffect(() => {
     let active = true;
-
-    viewMissions()
-      .then((data) => {
-        if (active) setMissions(data);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
+    void viewMissions(studentID).then((data) => active && setMissions(data));
+    void getProgress(studentID).then((data) => active && setProgress(data?.missions ?? []));
     return () => {
       active = false;
     };
-  }, []);
+  }, [studentID]);
 
   return (
     <div className="dq-page">
       <div className="dq-page__header">
         <h1>Daily Living Missions</h1>
-        <p>Pick an adventure below and follow each step at your own pace.</p>
+        <p>Pick a mission and follow each step at your own pace.</p>
       </div>
 
-      {loading ? (
-        <Card title="Loading Missions">
-          <p className="dq-muted">Getting your missions ready...</p>
-        </Card>
-      ) : missions.length === 0 ? (
-        <Card title="No Missions Available">
-          <p className="dq-empty">No learning missions are available right now.</p>
+      {user?.role === 'teacher' && (
+        <p className="dq-resume">Teacher preview: you can try every mission. Nothing is saved.</p>
+      )}
+
+      {missions === null ? (
+        <Card title="Loading missions">
+          <p className="dq-muted" role="status">
+            Getting your missions ready...
+          </p>
         </Card>
       ) : (
         <div className="dq-grid">
           {missions.map((mission) => (
-            <Card
+            <MissionCard
               key={mission.missionID}
-              title={mission.title}
-              subtitle={mission.description}
-            >
-              <div className="dq-stack">
-                <div className="dq-row">
-                  <StatusBadge label={mission.learningLevel} tone="info" />
-                  <StatusBadge
-                    label={`${mission.activities.length} steps`}
-                    tone="neutral"
-                  />
-                </div>
-
-                <Link to={`/missions/${mission.missionID}`}>
-                  <Button variant="primary">Start Mission</Button>
-                </Link>
-              </div>
-            </Card>
+              mission={mission}
+              status={getMissionStatus(
+                progress.find((item) => item.missionID === mission.missionID),
+                hasSavedSession(studentID, mission.missionID),
+              )}
+            />
           ))}
         </div>
       )}
