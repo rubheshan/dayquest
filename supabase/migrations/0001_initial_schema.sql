@@ -1,65 +1,97 @@
--- DayQuest Initial Database Schema Skeleton
--- Maps to Logical View (Section 2.1) & Database Models (Section 4.1 / 5.2):
--- User, Student, Teacher, Mission, Activity, Guidance, Progress, Reward, Report
+-- DayQuest tables, matching the live Supabase project.
+-- For a NEW Supabase project only: the live one already has all of this.
+--
+-- Maps to the Logical View (2.1) and Database Models (4.1, 5.2):
+--   User -> profiles            Mission  -> missions       Reward   -> rewards, student_rewards
+--   Student -> students         Activity -> activities     Progress -> progress, activity_completions
+--   Teacher -> teachers         Guidance -> guidance       Report   -> reports
 
-CREATE TABLE IF NOT EXISTS public.users (
-  user_id BIGSERIAL PRIMARY KEY,
-  auth_id UUID UNIQUE,
-  username TEXT NOT NULL UNIQUE,
-  role TEXT NOT NULL CHECK (role IN ('student', 'teacher')),
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+create type public.user_role as enum ('student', 'teacher');
+
+-- One row per login. Supabase Auth keeps the password, never this table.
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  username text not null unique,
+  full_name text not null default '',
+  role public.user_role not null default 'student',
+  created_at timestamptz not null default now()
 );
 
-CREATE TABLE IF NOT EXISTS public.students (
-  student_id BIGSERIAL PRIMARY KEY,
-  user_id BIGINT NOT NULL UNIQUE REFERENCES public.users(user_id) ON DELETE CASCADE,
-  name TEXT NOT NULL,
-  learning_level TEXT NOT NULL DEFAULT 'Beginner'
+create table public.teachers (
+  id uuid primary key references public.profiles (id) on delete cascade
 );
 
-CREATE TABLE IF NOT EXISTS public.teachers (
-  teacher_id BIGSERIAL PRIMARY KEY,
-  user_id BIGINT NOT NULL UNIQUE REFERENCES public.users(user_id) ON DELETE CASCADE,
-  name TEXT NOT NULL
+create table public.students (
+  id uuid primary key references public.profiles (id) on delete cascade,
+  learning_level text not null default 'beginner',
+  -- A teacher sees only the progress of students assigned to them here.
+  teacher_id uuid references public.teachers (id) on delete set null
 );
 
-CREATE TABLE IF NOT EXISTS public.missions (
-  mission_id BIGSERIAL PRIMARY KEY,
-  title TEXT NOT NULL,
-  description TEXT NOT NULL,
-  learning_level TEXT NOT NULL DEFAULT 'Beginner'
+create table public.missions (
+  id bigint generated always as identity primary key,
+  title text not null,
+  description text not null default '',
+  is_active boolean not null default true,
+  created_at timestamptz not null default now()
 );
 
-CREATE TABLE IF NOT EXISTS public.activities (
-  activity_id BIGSERIAL PRIMARY KEY,
-  mission_id BIGINT NOT NULL REFERENCES public.missions(mission_id) ON DELETE CASCADE,
-  step_order INT NOT NULL,
-  task_name TEXT NOT NULL,
-  instructions TEXT NOT NULL,
-  visual_instruction TEXT,
-  audio_instruction TEXT
+create table public.activities (
+  id bigint generated always as identity primary key,
+  mission_id bigint not null references public.missions (id) on delete cascade,
+  step_order integer not null check (step_order > 0),
+  task_name text not null,
+  instructions text not null default '',
+  unique (mission_id, step_order)
 );
 
-CREATE TABLE IF NOT EXISTS public.rewards (
-  reward_id BIGSERIAL PRIMARY KEY,
-  student_id BIGINT NOT NULL REFERENCES public.students(student_id) ON DELETE CASCADE,
-  points INT NOT NULL DEFAULT 0,
-  badge TEXT NOT NULL,
-  awarded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+create table public.guidance (
+  id bigint generated always as identity primary key,
+  activity_id bigint not null unique references public.activities (id) on delete cascade,
+  visual_instruction text not null default '',
+  audio_instruction text not null default ''
 );
 
-CREATE TABLE IF NOT EXISTS public.progress (
-  progress_id BIGSERIAL PRIMARY KEY,
-  student_id BIGINT NOT NULL UNIQUE REFERENCES public.students(student_id) ON DELETE CASCADE,
-  completed_tasks JSONB NOT NULL DEFAULT '[]'::jsonb,
-  total_points INT NOT NULL DEFAULT 0,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+-- What a step awards. student_rewards records who has earned it.
+create table public.rewards (
+  id bigint generated always as identity primary key,
+  activity_id bigint unique references public.activities (id) on delete cascade,
+  points integer not null default 0 check (points >= 0),
+  badge text
 );
 
-CREATE TABLE IF NOT EXISTS public.reports (
-  report_id BIGSERIAL PRIMARY KEY,
-  teacher_id BIGINT REFERENCES public.teachers(teacher_id) ON DELETE SET NULL,
-  student_id BIGINT NOT NULL REFERENCES public.students(student_id) ON DELETE CASCADE,
-  report_date DATE NOT NULL DEFAULT CURRENT_DATE,
-  summary TEXT NOT NULL
+create table public.student_rewards (
+  id bigint generated always as identity primary key,
+  student_id uuid not null references public.students (id) on delete cascade,
+  reward_id bigint not null references public.rewards (id) on delete cascade,
+  earned_at timestamptz not null default now(),
+  unique (student_id, reward_id)
+);
+
+create table public.activity_completions (
+  id bigint generated always as identity primary key,
+  student_id uuid not null references public.students (id) on delete cascade,
+  activity_id bigint not null references public.activities (id) on delete cascade,
+  completed_at timestamptz not null default now(),
+  unique (student_id, activity_id)
+);
+
+create table public.progress (
+  id bigint generated always as identity primary key,
+  student_id uuid not null references public.students (id) on delete cascade,
+  mission_id bigint not null references public.missions (id) on delete cascade,
+  completed_tasks integer not null default 0 check (completed_tasks >= 0),
+  total_points integer not null default 0 check (total_points >= 0),
+  status text not null default 'in_progress' check (status in ('in_progress', 'completed')),
+  updated_at timestamptz not null default now(),
+  unique (student_id, mission_id)
+);
+
+create table public.reports (
+  id bigint generated always as identity primary key,
+  teacher_id uuid not null references public.teachers (id) on delete cascade,
+  student_id uuid not null references public.students (id) on delete cascade,
+  report_date date not null default current_date,
+  summary text not null default '',
+  data jsonb not null default '{}'::jsonb
 );
