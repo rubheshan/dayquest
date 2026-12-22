@@ -662,3 +662,222 @@ a {
     border-top: 1.5px solid var(--dq-ink);
   }
 }
+
+/* Mission & Activity module: large touch targets, one task at a time */
+.dq-btn--big {
+  min-height: 60px;
+  padding: 14px 28px;
+  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dq-picture {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 72px;
+  height: 72px;
+  font-size: 56px;
+  line-height: 1;
+}
+
+.dq-picture svg {
+  width: 100%;
+  height: 100%;
+}
+
+.dq-mission-card {
+  align-items: flex-start;
+}
+
+.dq-mission-card .dq-card__header {
+  align-self: stretch;
+  flex: 1;
+}
+
+.dq-mission-card .dq-btn {
+  align-self: stretch;
+}
+
+.dq-step-title,
+.dq-complete-hero h1 {
+  outline: none; /* Focused by code to announce it, not by the child. */
+}
+
+.dq-step-title {
+  font-size: 1.5rem;
+}
+
+.dq-step-instructions {
+  font-size: 1.1rem;
+}
+
+.dq-step-track {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dq-step-track li {
+  flex: 1;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--dq-ink);
+  background: var(--dq-surface-card);
+  font-weight: 800;
+}
+
+.dq-step-track .is-now {
+  background: var(--dq-blush-mid);
+  box-shadow: inset 0 -5px 0 var(--dq-blush-ink);
+}
+
+.dq-step-track .is-done {
+  background: var(--dq-success-bg);
+  color: var(--dq-success-text);
+}
+
+.dq-resume {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1.5px solid var(--dq-ink);
+  background: var(--dq-blush);
+  font-weight: 600;
+}
+
+.dq-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dq-activity__question {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.dq-activity__arrow {
+  text-align: center;
+  font-weight: 700;
+  color: var(--dq-muted);
+}
+
+.dq-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 14px;
+}
+
+.dq-item {
+  position: relative;
+  min-height: 148px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2.5px solid var(--dq-ink);
+  background: #ffffff;
+  color: var(--dq-ink);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation; /* No double-tap zoom, so taps respond at once. */
+}
+
+.dq-item:active:not(:disabled) {
+  background: var(--dq-blush);
+}
+
+.dq-item:disabled {
+  cursor: default;
+}
+
+.dq-item--picked {
+  background: var(--dq-blush-mid);
+  outline: 4px solid var(--dq-blush-ink);
+}
+
+.dq-item--hint {
+  background: var(--dq-warning-bg);
+  outline: 4px dashed var(--dq-warning-text);
+}
+
+.dq-item--tried {
+  background: #f1efea;
+  color: var(--dq-muted);
+}
+
+.dq-item--tried .dq-picture {
+  opacity: 0.45;
+}
+
+.dq-item--correct {
+  background: var(--dq-success-bg);
+  color: var(--dq-success-text);
+}
+
+.dq-item__state {
+  font-size: 0.9rem;
+}
+
+.dq-item__badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--dq-success-text);
+  color: #ffffff;
+}
+
+.dq-step-result {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dq-step-feedback {
+  padding: 14px 16px;
+  border: 1.5px solid var(--dq-ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.dq-step-feedback--complete,
+.dq-step-feedback--continue {
+  background: var(--dq-success-bg);
+  color: var(--dq-success-text);
+}
+
+.dq-step-feedback--retry {
+  background: var(--dq-blush);
+}
+
+/* Movement can be distressing for some children. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}

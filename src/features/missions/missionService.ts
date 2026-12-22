@@ -1,113 +1,78 @@
 import { MISSIONS } from '../../data';
 import { readStorage, writeStorage } from '../../lib/storage';
-import { supabase } from '../../lib/supabase';
-import type { Activity, Mission } from '../../types';
+import type { Mission } from '../../types';
+import { supabaseMissionRepository, type MissionRepository } from './missionRepository';
 
 const MISSIONS_CACHE_KEY = 'cached_missions';
+const levelCacheKey = (studentID: string) => `learning_level:${studentID}`;
 
-interface GuidanceRow {
-  visual_instruction: string;
-  audio_instruction: string;
-}
-
-interface RewardRow {
-  id: number;
-  points: number;
-  badge: string | null;
-}
-
-interface ActivityRow {
-  id: number;
-  mission_id: number;
-  step_order: number;
-  task_name: string;
-  instructions: string;
-  guidance: GuidanceRow | GuidanceRow[] | null;
-  rewards: RewardRow | RewardRow[] | null;
-}
-
-interface MissionRow {
-  id: number;
-  title: string;
-  description: string;
-  is_active: boolean;
-  activities: ActivityRow[] | null;
-}
-
-function firstOrNull<T>(value: T | T[] | null | undefined): T | null {
-  if (!value) return null;
-  return Array.isArray(value) ? (value[0] ?? null) : value;
-}
-
-function mapActivityRow(row: ActivityRow): Activity {
-  const guidance = firstOrNull(row.guidance);
-  const reward = firstOrNull(row.rewards);
-
-  return {
-    activityID: row.id,
-    missionID: row.mission_id,
-    stepOrder: row.step_order,
-    taskName: row.task_name,
-    instructions: row.instructions,
-    guidance: {
-      visualInstruction: guidance?.visual_instruction || row.instructions,
-      audioInstruction: guidance?.audio_instruction || row.instructions,
-    },
-    reward: reward
-      ? {
-          rewardID: reward.id,
-          points: reward.points,
-          badge: reward.badge ?? 'Star Step',
-        }
-      : null,
-  };
-}
-
-function mapMissionRow(row: MissionRow): Mission {
-  const activities = [...(row.activities ?? [])]
-    .sort((a, b) => a.step_order - b.step_order)
-    .map(mapActivityRow);
-
-  return {
-    missionID: row.id,
-    title: row.title,
-    description: row.description,
-    learningLevel: 'Beginner',
-    activities,
-  };
+/** Missions at the child's level come first. Nothing is hidden or locked. */
+export function sortForLevel(missions: Mission[], level: string | null): Mission[] {
+  if (!level) return missions;
+  const rank = (mission: Mission) => (mission.learningLevel === level ? 0 : 1);
+  return [...missions].sort((a, b) => rank(a) - rank(b)); // Keeps order within a rank.
 }
 
 /**
  * Mission & Activity Module (Section 2.2 & 3.1: viewMissions(), startMission()).
- * Fetches active missions, activities, guidance, and rewards from Supabase.
+ *
+ * Missions come from the database, then the copy saved on this device, then the
+ * bundled set, so a child always has something to open (Section 5.3).
  */
-export async function viewMissions(): Promise<Mission[]> {
-  try {
-    const { data, error } = await supabase
-      .from('missions')
-      .select(
-        'id, title, description, is_active, activities(id, mission_id, step_order, task_name, instructions, guidance(visual_instruction, audio_instruction), rewards(id, points, badge))',
-      )
-      .eq('is_active', true)
-      .order('id', { ascending: true });
+export function createMissionService(
+  repository: MissionRepository = supabaseMissionRepository,
+  isOnline: () => boolean = () => navigator.onLine,
+) {
+  // Loaded missions stay in memory so starting one needs no second request
+  // (Section 3.3: the full payload is ready at startMission()).
+  let loaded: Mission[] = [];
 
-    if (error) throw new Error(error.message);
-
-    const rows = (data ?? []) as MissionRow[];
-    if (rows.length > 0) {
-      const mapped = rows.map(mapMissionRow);
-      writeStorage(MISSIONS_CACHE_KEY, mapped);
-      return mapped;
+  async function loadMissions(): Promise<Mission[]> {
+    if (isOnline()) {
+      try {
+        // A mission without steps cannot be played, so it is not offered.
+        const missions = (await repository.getActiveMissions()).filter(
+          (mission) => mission.activities.length > 0,
+        );
+        if (missions.length > 0) {
+          writeStorage(MISSIONS_CACHE_KEY, missions);
+          return missions;
+        }
+        return MISSIONS;
+      } catch {
+        // Fall through to the saved copy.
+      }
     }
-  } catch {
-    const cached = readStorage<Mission[]>(MISSIONS_CACHE_KEY, []);
-    if (cached.length > 0) return cached;
+    const saved = readStorage<Mission[]>(MISSIONS_CACHE_KEY, []);
+    return saved.length > 0 ? saved : MISSIONS;
   }
 
-  return MISSIONS;
+  async function loadLevel(studentID: string | null): Promise<string | null> {
+    if (!studentID) return null;
+    if (isOnline()) {
+      try {
+        const level = await repository.getLearningLevel(studentID);
+        writeStorage(levelCacheKey(studentID), level);
+        return level;
+      } catch {
+        // Fall through to the saved level.
+      }
+    }
+    return readStorage<string | null>(levelCacheKey(studentID), null);
+  }
+
+  async function viewMissions(studentID: string | null = null): Promise<Mission[]> {
+    const [missions, level] = await Promise.all([loadMissions(), loadLevel(studentID)]);
+    loaded = missions;
+    return sortForLevel(missions, level);
+  }
+
+  async function startMission(missionID: number): Promise<Mission | undefined> {
+    const byID = (mission: Mission) => mission.missionID === missionID;
+    return loaded.find(byID) ?? (await viewMissions()).find(byID);
+  }
+
+  return { viewMissions, startMission };
 }
 
-export async function startMission(missionID: number): Promise<Mission | undefined> {
-  const missions = await viewMissions();
-  return missions.find((mission) => mission.missionID === missionID);
-}
+export const { viewMissions, startMission } = createMissionService();
