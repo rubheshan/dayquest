@@ -707,6 +707,33 @@ a {
   outline: none; /* Focused by code to announce it, not by the child. */
 }
 
+.dq-page--mission {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  gap: 16px;
+}
+
+/* The task comes first, so a child sees what to tap without scrolling. */
+.dq-step-body {
+  display: grid;
+  gap: 20px;
+}
+
+.dq-step-task {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .dq-step-body {
+    grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
 .dq-step-title {
   font-size: 1.5rem;
 }

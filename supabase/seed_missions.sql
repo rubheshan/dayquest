@@ -385,8 +385,8 @@ begin
       },
       {
         "step_order": 2,
-        "task_name": "What is each one for?",
-        "instructions": "Look at the things on top. Tap when we use each one.",
+        "task_name": "Match your things",
+        "instructions": "Look at the things on top. Tap what we use each one for.",
         "activity_type": "match",
         "activity_config": {
           "question": "What is each one for?",

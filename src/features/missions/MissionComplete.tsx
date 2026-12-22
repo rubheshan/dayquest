@@ -28,35 +28,37 @@ export function MissionComplete({
   return (
     <div className="dq-page dq-page--narrow">
       <Card>
-        <div className="dq-complete-hero">
-          <Picture name={mission.picture ?? '⭐'} />
-          <h1 ref={headingRef} tabIndex={-1}>
-            Mission Complete!
-          </h1>
-          <p className="dq-muted">You finished every step of {mission.title}.</p>
-          <p className="dq-metric">★ {points} points</p>
-        </div>
+        <div className="dq-stack">
+          <div className="dq-complete-hero">
+            <Picture name={mission.picture ?? '⭐'} />
+            <h1 ref={headingRef} tabIndex={-1}>
+              Mission Complete!
+            </h1>
+            <p className="dq-muted">You finished every step of {mission.title}.</p>
+            <p className="dq-metric">★ {points} points</p>
+          </div>
 
-        {rewards.map((reward) => (
-          <RewardBanner key={reward.rewardID} reward={reward} />
-        ))}
+          {rewards.map((reward) => (
+            <RewardBanner key={reward.rewardID} reward={reward} />
+          ))}
 
-        {!isSaved && (
-          <p className="dq-muted">This was a practice run, so points are not saved.</p>
-        )}
-
-        <div className="dq-row">
-          <Link to="/missions" className="dq-btn dq-btn--primary dq-btn--big">
-            More missions
-          </Link>
-          <Button variant="outline" className="dq-btn--big" onClick={onPlayAgain}>
-            Play again
-          </Button>
-          {isSaved && (
-            <Link to="/rewards" className="dq-btn dq-btn--outline dq-btn--big">
-              My rewards
-            </Link>
+          {!isSaved && (
+            <p className="dq-muted">This was a practice run, so points are not saved.</p>
           )}
+
+          <div className="dq-row">
+            <Link to="/missions" className="dq-btn dq-btn--primary dq-btn--big">
+              More missions
+            </Link>
+            <Button variant="outline" className="dq-btn--big" onClick={onPlayAgain}>
+              Play again
+            </Button>
+            {isSaved && (
+              <Link to="/rewards" className="dq-btn dq-btn--outline dq-btn--big">
+                My rewards
+              </Link>
+            )}
+          </div>
         </div>
       </Card>
     </div>
