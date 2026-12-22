@@ -2,7 +2,11 @@ import { playRewardSound } from '../../lib/sound';
 import { readStorage, writeStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
 import type { ActivityReward, Reward } from '../../types';
-import { enqueueSyncItem } from '../offline-sync';
+import {
+  enqueueSyncItem,
+  flushSyncQueue,
+  hasPendingSyncItems,
+} from '../offline-sync';
 
 function cacheKey(studentID: string): string {
   return `student_rewards:${studentID}`;
@@ -34,6 +38,12 @@ function mapStudentRewardRow(row: StudentRewardRow): Reward {
  */
 export async function getEarnedRewards(studentID: string | null): Promise<Reward[]> {
   if (!studentID) return [];
+
+  // Until everything is sent, the copy on this device is the newest one.
+  if (hasPendingSyncItems(studentID)) {
+    const local = readStorage<Reward[]>(cacheKey(studentID), []);
+    if (local.length > 0) return local;
+  }
 
   try {
     const { data, error } = await supabase
@@ -73,37 +83,16 @@ export async function awardMissionReward(
   if (!studentID || !activityReward) return fallbackReward;
 
   const existing = readStorage<Reward[]>(cacheKey(studentID), []);
+  writeStorage(cacheKey(studentID), [
+    fallbackReward,
+    ...existing.filter((item) => item.rewardID !== fallbackReward.rewardID),
+  ]);
 
-  try {
-    const { error } = await supabase.from('student_rewards').upsert(
-      {
-        student_id: studentID,
-        reward_id: activityReward.rewardID,
-      },
-      { onConflict: 'student_id,reward_id' },
-    );
-
-    if (error) throw new Error(error.message);
-
-    const deduped = [
-      fallbackReward,
-      ...existing.filter((item) => item.rewardID !== fallbackReward.rewardID),
-    ];
-    writeStorage(cacheKey(studentID), deduped);
-    return fallbackReward;
-  } catch {
-    const deduped = [
-      fallbackReward,
-      ...existing.filter((item) => item.rewardID !== fallbackReward.rewardID),
-    ];
-    writeStorage(cacheKey(studentID), deduped);
-    enqueueSyncItem({
-      type: 'reward_claim',
-      payload: {
-        studentID,
-        rewardID: activityReward.rewardID,
-      },
-    });
-    return fallbackReward;
-  }
+  // Queue first, then send, so a hanging network cannot lose the reward.
+  enqueueSyncItem({
+    type: 'reward_claim',
+    payload: { studentID, rewardID: activityReward.rewardID },
+  });
+  void flushSyncQueue();
+  return fallbackReward;
 }

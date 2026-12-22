@@ -1,7 +1,11 @@
 import { readStorage, writeStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
 import type { MissionProgress, Progress } from '../../types';
-import { enqueueSyncItem } from '../offline-sync';
+import {
+  enqueueSyncItem,
+  flushSyncQueue,
+  hasPendingSyncItems,
+} from '../offline-sync';
 
 function cacheKey(studentID: string): string {
   return `student_progress:${studentID}`;
@@ -48,6 +52,12 @@ let writeChain: Promise<void> = Promise.resolve();
  */
 export async function getProgress(studentID: string | null): Promise<Progress | null> {
   if (!studentID) return null;
+
+  // Until everything is sent, the copy on this device is the newest one.
+  if (hasPendingSyncItems(studentID)) {
+    const local = readStorage<Progress | null>(cacheKey(studentID), null);
+    if (local) return local;
+  }
 
   try {
     const [progressRes, completionsRes] = await Promise.all([
@@ -115,14 +125,33 @@ export function updateProgress(
 ): Promise<Progress | null> {
   if (!studentID) return Promise.resolve(null);
 
+  const updatedAt = new Date().toISOString();
+  const status: 'in_progress' | 'completed' =
+    options.completedCount >= options.totalSteps ? 'completed' : 'in_progress';
+
+  // Queue first, then send. The step is safe on this device even if the network
+  // hangs or the tablet is closed straight away.
+  enqueueSyncItem({
+    type: 'activity_completion',
+    payload: { studentID, activityID: options.activityID, completedAt: updatedAt },
+  });
+  enqueueSyncItem({
+    type: 'progress_update',
+    payload: {
+      studentID,
+      missionID: options.missionID,
+      completedTasks: options.completedCount,
+      totalPoints: options.missionPoints,
+      status,
+      updatedAt,
+    },
+  });
+  void flushSyncQueue();
+
   const runUpdate = async (): Promise<Progress | null> => {
     const existing =
       readStorage<Progress | null>(cacheKey(studentID), null) ??
       (await getProgress(studentID));
-
-    const updatedAt = new Date().toISOString();
-    const status: 'in_progress' | 'completed' =
-      options.completedCount >= options.totalSteps ? 'completed' : 'in_progress';
 
     const existingTasks = existing?.completedTasks ?? [];
     const nextTasks = existingTasks.includes(options.taskName)
@@ -170,56 +199,7 @@ export function updateProgress(
     };
 
     writeStorage(cacheKey(studentID), localNext);
-
-    try {
-      const [completionRes, progressRes] = await Promise.all([
-        supabase.from('activity_completions').upsert(
-          {
-            student_id: studentID,
-            activity_id: options.activityID,
-            completed_at: updatedAt,
-          },
-          { onConflict: 'student_id,activity_id' },
-        ),
-        supabase.from('progress').upsert(
-          {
-            student_id: studentID,
-            mission_id: options.missionID,
-            completed_tasks: nextMission.completedTasksCount,
-            total_points: nextMission.totalPoints,
-            status: nextMission.status,
-            updated_at: updatedAt,
-          },
-          { onConflict: 'student_id,mission_id' },
-        ),
-      ]);
-
-      if (completionRes.error) throw new Error(completionRes.error.message);
-      if (progressRes.error) throw new Error(progressRes.error.message);
-
-      return localNext;
-    } catch {
-      enqueueSyncItem({
-        type: 'activity_completion',
-        payload: {
-          studentID,
-          activityID: options.activityID,
-          completedAt: updatedAt,
-        },
-      });
-      enqueueSyncItem({
-        type: 'progress_update',
-        payload: {
-          studentID,
-          missionID: options.missionID,
-          completedTasks: nextMission.completedTasksCount,
-          totalPoints: nextMission.totalPoints,
-          status: nextMission.status,
-          updatedAt,
-        },
-      });
-      return localNext;
-    }
+    return localNext;
   };
 
   const result = writeChain.then(runUpdate, runUpdate);
