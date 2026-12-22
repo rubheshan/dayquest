@@ -8,7 +8,7 @@ import {
   NEW_SESSION,
   saveSession,
 } from '../src/features/missions/missionSession';
-import { getMissionStatus } from '../src/features/missions/missionStatus';
+import { getMissionStatus, pickNextMission } from '../src/features/missions/missionStatus';
 import { MISSIONS } from '../src/data';
 import type { MissionProgress } from '../src/types';
 
@@ -49,4 +49,14 @@ test('mission status', () => {
   expect(getMissionStatus(undefined, false)).toBe('not_started');
   expect(getMissionStatus(done, false)).toBe('completed');
   expect(getMissionStatus(done, true)).toBe('in_progress');
+});
+
+test('the first thing shown is a started mission, then a new one', () => {
+  const pick = (statuses: ReturnType<typeof getMissionStatus>[]) => {
+    const missions = MISSIONS.slice(0, statuses.length);
+    return missions.indexOf(pickNextMission(missions, (item) => statuses[missions.indexOf(item)])!);
+  };
+  expect(pick(['completed', 'not_started', 'in_progress'])).toBe(2);
+  expect(pick(['completed', 'not_started', 'not_started'])).toBe(1);
+  expect(pick(['completed', 'completed'])).toBe(0);
 });

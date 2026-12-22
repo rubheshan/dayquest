@@ -8,7 +8,7 @@ import type { Activity, Mission } from '../types';
  * 2. Source for supabase/seed_missions.sql. After editing this file, run
  *    `npm run seed:missions` to update that SQL.
  *
- * `picture` is a drawing name from components/Picture or an emoji.
+ * `picture` is a drawing name or emoji listed in components/pictures.
  */
 
 type Step = Pick<Activity, 'taskName' | 'instructions' | 'guidance'> &
@@ -73,6 +73,7 @@ const DEFINITIONS: MissionDefinition[] = [
           visualInstruction: 'Cup of water and clean sink',
           audioInstruction: 'Rinse your mouth with water and put your toothbrush away.',
         },
+        activityConfig: { picture: 'cup' },
         reward: { points: 15, badge: 'Sparkle Smile' },
       },
       {

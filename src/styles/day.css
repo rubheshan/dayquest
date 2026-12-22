@@ -1,0 +1,1082 @@
+/*
+ * The day. Each light sets the whole page: sky, two hills, sun, and the ink
+ * that reads on that sky. White text on every --ground is at least 4.5:1.
+ */
+[data-light='dawn'],
+.dq-shell:has(> .dq-main > [data-light='dawn']) {
+  --sky: #f8cdb2;
+  --far: #eba287;
+  --ground: #b0503a;
+  --sun: #fff1c9;
+  --sun-x: 24%;
+  --sun-y: 46%;
+}
+
+[data-light='morning'],
+.dq-shell:has(> .dq-main > [data-light='morning']) {
+  --sky: #bfe1e4;
+  --far: #86c0bc;
+  --ground: #2a7364;
+  --sun: #ffd25a;
+  --sun-x: 34%;
+  --sun-y: 26%;
+}
+
+[data-light='noon'],
+.dq-shell:has(> .dq-main > [data-light='noon']) {
+  --sky: #93cde7;
+  --far: #7fb96c;
+  --ground: #38733a;
+  --sun: #ffd94f;
+  --sun-x: 48%;
+  --sun-y: 14%;
+}
+
+[data-light='afternoon'],
+.dq-shell:has(> .dq-main > [data-light='afternoon']) {
+  --sky: #fbd97f;
+  --far: #e9a83f;
+  --ground: #9c5416;
+  --sun: #fff6d0;
+  --sun-x: 60%;
+  --sun-y: 22%;
+}
+
+[data-light='dusk'],
+.dq-shell:has(> .dq-main > [data-light='dusk']) {
+  --sky: #b3afe0;
+  --far: #7f7abf;
+  --ground: #45428a;
+  --sun: #ff9a62;
+  --sun-x: 70%;
+  --sun-y: 44%;
+}
+
+[data-light='night'],
+.dq-shell:has(> .dq-main > [data-light='night']) {
+  --sky: #2a3468;
+  --far: #3a4585;
+  --ground: #141a3c;
+  --sun: #fdebb0;
+  --ink: #ffffff;
+  --sun-x: 74%;
+  --sun-y: 18%;
+}
+
+.dq-full {
+  color: var(--ink);
+  background: var(--sky);
+}
+
+/* Landscape ------------------------------------------------------------- */
+.dq-scene {
+  position: absolute;
+  inset: calc(var(--header) * -1) 0 0; /* The sky continues behind the header. */
+  overflow: hidden;
+  background: var(--sky);
+}
+
+.dq-scene__land {
+  position: absolute;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: 41%;
+}
+
+.dq-scene__far {
+  fill: var(--far);
+}
+
+.dq-scene__ground {
+  fill: var(--ground);
+}
+
+.dq-scene__sun {
+  position: absolute;
+  /* Measured inside the right half, where the objects stand. */
+  left: calc(62% + var(--sun-x) * 0.24);
+  top: calc(var(--sun-y) + var(--header) * 0.8);
+  width: min(38vw, 62vh);
+  aspect-ratio: 1;
+  translate: -50% -14%;
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+.dq-scene__objects {
+  position: absolute;
+  right: 5%;
+  bottom: 10%;
+  height: 65%;
+  aspect-ratio: 1.08;
+  max-width: 48%;
+}
+
+.dq-scene__objects > span {
+  position: absolute;
+}
+
+.dq-picture {
+  display: block;
+  overflow: visible;
+}
+
+/* Today ----------------------------------------------------------------- */
+.dq-day {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: calc(100svh - var(--header));
+}
+
+.dq-day__waiting {
+  align-self: center;
+  padding: 0 var(--edge);
+  font-size: 1.5rem;
+}
+
+.dq-day__now {
+  position: relative;
+  /* The scene runs up behind the header, so the sky has no seam. */
+  display: grid;
+  min-height: 26.25rem;
+}
+
+.dq-day__words {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 50%;
+  padding: 3vh 0 1.5rem var(--edge);
+}
+
+.dq-day__words h1 {
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.dq-day__words h2,
+.dq-day--done h1 {
+  margin: 0.14em 0 0.22em;
+  font-size: clamp(3rem, 7.4vw, 6.5rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.dq-day__words p {
+  max-width: 24em;
+  font-size: 1.25rem;
+}
+
+.dq-day__go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  margin-top: auto; /* Always on the ground, however long the title is. */
+  padding-top: 1.5rem;
+  color: #ffffff;
+  line-height: 1.35;
+}
+
+.dq-day__facts {
+  display: grid;
+}
+
+/* All missions: one unbroken landscape, dawn on the left, night on the right */
+.dq-strip {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.375rem, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--ground);
+}
+
+.dq-hour {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 13.25rem;
+  padding: 0 10px 1rem;
+  overflow: hidden;
+  border: 0;
+  background: var(--sky);
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dq-hour__land {
+  position: absolute;
+  inset: auto 0 -1px;
+  width: 100%;
+  height: 58%;
+}
+
+.dq-hour__sun {
+  position: absolute;
+  left: var(--sun-x);
+  top: calc(var(--sun-y) * 0.9 + 4px);
+  width: 2.875rem;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+.dq-hour .dq-picture {
+  position: relative;
+  width: 5.75rem;
+  transition: translate 0.2s ease;
+}
+
+.dq-hour__name {
+  position: relative;
+  z-index: 1;
+  min-height: 2.5em;
+  display: flex;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.dq-hour__state {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 5px 12px 6px;
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.dq-hour .dq-stamp {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+
+/* Selected: its name turns to paper, like a bookmark in the landscape. */
+.dq-hour[aria-pressed='true'] .dq-hour__name {
+  color: var(--navy);
+}
+
+.dq-hour[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: calc(2.5em * 1.125 + 1.625rem);
+  background: #ffffff;
+}
+
+.dq-hour[aria-pressed='true'] .dq-picture {
+  translate: 0 -8px;
+}
+
+.dq-hour:focus-visible {
+  outline-offset: -8px;
+}
+
+/* A round sun-coloured mark means "done" everywhere in the app. */
+.dq-stamp {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--navy);
+}
+
+.dq-stamp .dq-icon {
+  width: 60%;
+}
+
+/* A mission ------------------------------------------------------------- */
+.dq-play {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  min-height: 100svh;
+}
+
+/* Nothing to wander off to while a mission is open. */
+.dq-shell:has(.dq-play) .dq-header {
+  display: none;
+}
+
+.dq-play__top {
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px 2rem;
+  padding: 1.5rem var(--edge) 0;
+}
+
+.dq-play__top h1 {
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.dq-play__exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 3rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* Steps along a line. The sun marks where the child is now. */
+.dq-path {
+  position: relative;
+  display: flex;
+  gap: 2.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dq-path::before {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 1.5px) 10px auto;
+  height: 3px;
+  background: var(--ink);
+}
+
+.dq-path li {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--sky);
+  box-shadow: inset 0 0 0 3px var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.dq-path .is-done {
+  background: var(--ink);
+  color: var(--sky);
+}
+
+.dq-path .is-now {
+  background: var(--yellow);
+  color: var(--navy);
+  scale: 1.22;
+}
+
+.dq-path .dq-icon {
+  width: 56%;
+}
+
+.dq-resume {
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 1.25rem;
+  padding: 10px var(--edge) 0;
+  font-size: 1.125rem;
+}
+
+.dq-step {
+  grid-row: 3;
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.5fr);
+  align-items: center;
+  gap: 1.5rem clamp(1.75rem, 5vw, 5rem);
+  padding: 1.25rem var(--edge) 5.25rem; /* Room for the hills behind the tiles. */
+}
+
+.dq-step__words h2 {
+  font-size: clamp(2.25rem, 4.6vw, 4rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  outline: none; /* Focused by code to announce it, not by the child. */
+}
+
+.dq-guidance {
+  display: flex;
+  align-items: center;
+  gap: 1.125rem;
+  margin-top: 1.75rem;
+}
+
+.dq-guidance button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4.75rem;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--sky);
+  cursor: pointer;
+}
+
+.dq-guidance .dq-icon {
+  width: 2.375rem;
+}
+
+.dq-guidance p {
+  font-size: 1.1875rem;
+  line-height: 1.4;
+}
+
+/* The ground is always where the answer and the next step appear. */
+.dq-ground {
+  grid-row: 4;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-height: 7.25rem;
+  padding: 1rem var(--edge);
+  background: var(--ground);
+  color: #ffffff;
+}
+
+.dq-ground__hills {
+  position: absolute;
+  inset: auto 0 calc(100% - 1.625rem);
+  width: 100%;
+  height: 6.25rem;
+  pointer-events: none;
+}
+
+.dq-ground > p,
+.dq-ground > button {
+  position: relative;
+}
+
+.dq-step {
+  position: relative;
+  z-index: 1;
+}
+
+.dq-ground p {
+  font-size: clamp(1.5rem, 2.6vw, 2.125rem);
+  font-weight: 700;
+}
+
+/* Paper tiles ----------------------------------------------------------- */
+.dq-choices {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 1rem;
+}
+
+.dq-choices[data-count='4'] {
+  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: row;
+}
+
+.dq-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+  padding: 1.375rem 12px 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--navy);
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation; /* No double-tap zoom, so taps respond at once. */
+}
+
+.dq-tile .dq-picture {
+  width: min(100%, 23vh, 11.25rem);
+}
+
+/* Two rows must still leave the ground in view. */
+.dq-choices[data-count='4'] .dq-picture {
+  width: min(100%, 15.5vh);
+}
+
+.dq-choices[data-count='4'] .dq-tile {
+  padding-top: 0.875rem;
+}
+
+.dq-tile__label {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.dq-tile:active:not(:disabled) {
+  background: #fff4d2;
+}
+
+.dq-tile:disabled {
+  cursor: default;
+}
+
+.dq-tile--tried {
+  background: color-mix(in srgb, #ffffff 38%, var(--sky));
+}
+
+.dq-tile--tried > * {
+  opacity: 0.42;
+}
+
+.dq-tile--picked,
+.dq-tile--hint {
+  box-shadow: 0 0 0 7px var(--yellow);
+}
+
+.dq-tile__hint {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  translate: -50% 0;
+  padding: 3px 0.875rem 5px;
+  background: var(--yellow);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dq-tile .dq-stamp {
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  width: 2.75rem;
+}
+
+/* Put in order */
+.dq-sequence {
+  display: grid;
+  gap: 1.375rem;
+}
+
+.dq-places {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dq-places li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: min(27vh, 13.125rem);
+  padding: 1.125rem 10px 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--far) 55%, var(--sky));
+}
+
+.dq-places .is-next {
+  box-shadow: inset 0 0 0 4px var(--ink);
+}
+
+.dq-places .is-filled {
+  background: #ffffff;
+  color: var(--navy);
+}
+
+.dq-places__number {
+  margin: auto;
+  font-size: 4.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dq-places .is-filled .dq-places__number {
+  position: absolute;
+  top: -10px;
+  left: -8px;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--yellow);
+  font-size: 1.375rem;
+}
+
+.dq-places .dq-picture {
+  flex: 1;
+  min-height: 0;
+}
+
+.dq-sequence .dq-tile {
+  padding-top: 0.875rem;
+}
+
+.dq-sequence .dq-tile .dq-picture {
+  width: min(100%, 14vh, 7.25rem);
+}
+
+/* Match */
+.dq-match {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(3rem, 9vw, 7.5rem) minmax(0, 1fr);
+}
+
+.dq-match__side {
+  display: grid;
+  grid-template-rows: repeat(var(--rows), 1fr);
+}
+
+.dq-match .dq-tile {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 1.125rem;
+  margin: 9px 0;
+  padding: 0.875rem 1.125rem;
+}
+
+.dq-match .dq-tile .dq-picture {
+  flex: none;
+  width: min(38%, calc(50vh / var(--rows) - 2.5rem), 8.125rem);
+}
+
+.dq-match .dq-tile__label {
+  text-align: left;
+}
+
+.dq-match .dq-tile .dq-stamp {
+  top: calc(50% - 1.125rem);
+  right: -1.6875rem;
+  width: 2.25rem;
+}
+
+.dq-match__side:last-child .dq-tile .dq-stamp {
+  right: auto;
+  left: -1.6875rem;
+}
+
+.dq-match__lines {
+  width: 100%;
+  height: 100%;
+}
+
+.dq-match__lines path {
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 9;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Do it for real */
+.dq-selfcheck {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+}
+
+.dq-selfcheck .dq-picture {
+  width: min(100%, 40vh);
+  padding: 4vh;
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+.dq-selfcheck .dq-go {
+  min-width: 18.125rem;
+}
+
+/* Finished --------------------------------------------------------------- */
+.dq-day--done .dq-scene {
+  isolation: isolate;
+}
+
+.dq-day--done .dq-scene__sun {
+  left: 71%;
+  top: 14%;
+  width: min(52vw, 84vh);
+  translate: -50% 0;
+}
+
+.dq-day--done h1 {
+  font-size: clamp(3rem, 6.6vw, 6rem);
+  outline: none;
+}
+
+.dq-points {
+  font-size: clamp(2rem, 4vw, 3.5rem) !important;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.dq-points span {
+  font-size: 0.5em;
+}
+
+.dq-badges {
+  position: relative;
+  padding: 1.25rem var(--edge) 1.75rem;
+  background: var(--ground);
+  color: #ffffff;
+}
+
+.dq-badges ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dq-badges li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+/* A star on night blue: only ever used for a badge. */
+.dq-medal {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3.75rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ground, var(--navy));
+}
+
+.dq-badges .dq-medal {
+  background: var(--navy);
+}
+
+.dq-medal .dq-picture {
+  width: 66%;
+  translate: 0 -2%;
+}
+
+/* Paper rays, cut once and held still. Nothing flashes. */
+.dq-day--done .dq-scene__sun::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -120%;
+  background: repeating-conic-gradient(
+    from 6deg,
+    color-mix(in srgb, var(--sun) 34%, transparent) 0 9deg,
+    transparent 9deg 22.5deg
+  );
+}
+
+/* Upright tablets -------------------------------------------------------- */
+@media (max-width: 860px), (orientation: portrait) {
+  .dq-day__words {
+    width: auto;
+    padding: 2vh var(--edge) 1.5rem;
+    z-index: 1;
+  }
+
+  .dq-day__words h2,
+  .dq-day--done h1 {
+    font-size: clamp(2.75rem, 11vw, 6rem);
+  }
+
+  .dq-day__now {
+    display: flex;
+    flex-direction: column;
+    min-height: 33.125rem;
+  }
+
+  .dq-day__words {
+    flex: 1;
+    width: auto;
+    padding: 2vh var(--edge) 1.5rem;
+    z-index: 1;
+  }
+
+  .dq-day__words h2,
+  .dq-day--done h1 {
+    font-size: clamp(2.75rem, 10vw, 6rem);
+  }
+
+  .dq-day__go {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .dq-day__facts {
+    display: flex;
+    gap: 1rem;
+    order: -1;
+  }
+
+  .dq-scene {
+    top: -14rem; /* The menu can take two rows here. */
+  }
+
+  .dq-scene__land {
+    height: 32%;
+  }
+
+  /* The things stand to the right of Start, as they do on a wide screen. */
+  .dq-scene__sun,
+  .dq-day--done .dq-scene__sun {
+    left: 70%;
+    top: auto;
+    bottom: 12%;
+    width: min(52vw, 32vh);
+    translate: -50% 0;
+  }
+
+  .dq-day--done .dq-scene__sun {
+    width: min(72vw, 42vh);
+  }
+
+  .dq-scene__objects {
+    right: 4%;
+    bottom: 5%;
+    height: auto;
+    width: min(54vw, 31vh);
+    max-width: none;
+  }
+
+  .dq-strip {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .dq-hour {
+    height: 10.375rem;
+  }
+
+  .dq-hour .dq-picture {
+    width: 4.75rem;
+  }
+
+  .dq-step {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 1.75rem;
+  }
+
+  .dq-guidance {
+    margin-top: 1rem;
+  }
+
+  .dq-ground {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    min-height: 6.5rem;
+  }
+}
+
+/* Phones ----------------------------------------------------------------- */
+@media (max-width: 560px) {
+  .dq-day--done .dq-day__now {
+    min-height: 35rem;
+  }
+
+  .dq-day--done .dq-scene__objects {
+    bottom: 22%;
+  }
+
+  .dq-day--done .dq-scene__sun {
+    bottom: 20%;
+  }
+
+  .dq-day__now {
+    min-height: 30rem;
+  }
+
+  .dq-day__words .dq-go {
+    min-height: 4.25rem;
+    padding: 0 1.375rem 2px;
+  }
+
+  .dq-hour {
+    height: 9.375rem;
+    padding: 0 4px 8px;
+  }
+
+  .dq-hour .dq-picture {
+    width: 3.875rem;
+  }
+
+  .dq-hour[aria-pressed='true']::before {
+    height: calc(2.5em + 0.875rem);
+  }
+
+  .dq-hour .dq-stamp {
+    top: 6px;
+    right: 6px;
+    width: 1.875rem;
+  }
+
+  .dq-hour__name {
+    margin-top: 4px;
+  }
+
+  .dq-play__top {
+    grid-template-columns: 1fr auto;
+    padding-top: 12px;
+  }
+
+  /* The question matters more than the title here. Still read aloud. */
+  .dq-play__top h1 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .dq-step {
+    gap: 1.25rem;
+    padding-bottom: 3rem;
+  }
+
+  .dq-step__words h2 {
+    font-size: 2rem;
+  }
+
+  .dq-guidance {
+    margin-top: 12px;
+  }
+
+  .dq-guidance p {
+    font-size: 1.0625rem;
+  }
+
+  /* Low hills, so they never cover an answer. */
+  .dq-ground {
+    min-height: 5.25rem;
+  }
+
+  .dq-ground__hills {
+    height: 2.5rem;
+    inset: auto 0 calc(100% - 8px);
+  }
+
+  .dq-choices[data-count='4'] .dq-picture {
+    width: 6rem;
+  }
+
+  .dq-path {
+    gap: 12px;
+  }
+
+  .dq-path li {
+    width: 2.25rem;
+  }
+
+  .dq-choices,
+  .dq-places {
+    gap: 10px;
+  }
+
+  .dq-tile {
+    padding: 0.875rem 6px 12px;
+  }
+
+  .dq-tile__label,
+  .dq-hour__name {
+    font-size: 1rem;
+  }
+
+  .dq-match .dq-tile {
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 6px;
+  }
+
+  .dq-match .dq-tile .dq-picture {
+    width: 4.75rem;
+  }
+
+  .dq-match .dq-tile__label {
+    text-align: center;
+  }
+
+  .dq-guidance button {
+    width: 4rem;
+  }
+
+  .dq-ground .dq-go {
+    padding: 0 1.25rem;
+  }
+}
+
+/* Coming in -------------------------------------------------------------- */
+.dq-enter {
+  position: relative;
+  display: grid;
+  min-height: calc(100svh - 4.5rem);
+}
+
+.dq-enter__words {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  width: min(40%, 26.875rem);
+  margin-left: var(--edge);
+  padding: 2vh 0 2.5rem;
+}
+
+.dq-enter h1 {
+  width: 128%;
+  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.dq-enter form {
+  display: grid;
+  gap: 1rem;
+}
+
+.dq-enter form .dq-go {
+  margin-top: 8px;
+}
+
+.dq-enter .dq-textlink {
+  justify-self: start;
+}
+
+@media (max-width: 860px), (orientation: portrait) {
+  .dq-enter__words {
+    width: auto;
+    max-width: 35rem;
+    margin: 0 var(--edge);
+    padding-bottom: 46vh;
+  }
+
+  .dq-enter h1 {
+    width: auto;
+  }
+}

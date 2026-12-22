@@ -1,4 +1,4 @@
-import { StatusBadge } from '../../components';
+import { getDayLight, Picture } from '../../components';
 import type { Reward } from '../../types';
 
 interface RewardBannerProps {
@@ -7,12 +7,13 @@ interface RewardBannerProps {
 
 export function RewardBanner({ reward }: RewardBannerProps) {
   return (
-    <div className="dq-reward-banner">
-      <div>
-        <strong>{reward.badge}</strong>
-        <p>{reward.title}</p>
-      </div>
-      <StatusBadge label={`+${reward.points} pts`} tone="success" />
+    <div className="dq-reward">
+      <span className="dq-medal" data-light={getDayLight(reward.rewardID)}>
+        <Picture name="star" />
+      </span>
+      <strong>{reward.badge}</strong>
+      <span className="dq-muted">{reward.title}</span>
+      <span>{reward.points} points</span>
     </div>
   );
 }

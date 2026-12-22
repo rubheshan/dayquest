@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button, Picture } from '../../components';
+import { getDayLight, Icon } from '../../components';
 import type { Mission } from '../../types';
 import { ActivityStepCard } from '../activities';
 import { MissionComplete } from './MissionComplete';
@@ -10,10 +10,11 @@ interface MissionRunProps {
   studentID: string | null;
 }
 
-/** Plays a loaded mission, one step at a time. */
+/** Plays a loaded mission, one step at a time, with nothing else on screen. */
 export function MissionRun({ mission, studentID }: MissionRunProps) {
   const run = useMissionRun(mission, studentID);
   const { session } = run;
+  const light = getDayLight(mission.missionID);
   const totalSteps = mission.activities.length;
   const doneSteps = session.completedIDs.length;
 
@@ -29,55 +30,41 @@ export function MissionRun({ mission, studentID }: MissionRunProps) {
   }
 
   return (
-    <div className="dq-page dq-page--mission">
-      <div className="dq-row dq-row--between">
-        <div className="dq-row">
-          <Picture name={mission.picture ?? '⭐'} />
-          <div>
-            <h1>{mission.title}</h1>
-            <p className="dq-muted">
-              Step {session.stepIndex + 1} of {totalSteps}
-            </p>
-          </div>
-        </div>
-        <Link to="/missions" className="dq-btn dq-btn--outline">
-          Exit
+    <div className="dq-full dq-play" data-light={light}>
+      <header className="dq-play__top">
+        <Link to="/missions" className="dq-play__exit">
+          <Icon name="back" /> Exit
         </Link>
-      </div>
-
-      <ol
-        className="dq-step-track"
-        role="progressbar"
-        aria-label="Steps finished"
-        aria-valuenow={doneSteps}
-        aria-valuemin={0}
-        aria-valuemax={totalSteps}
-      >
-        {mission.activities.map((activity, index) => (
-          <li
-            key={activity.activityID}
-            className={
-              index < doneSteps ? 'is-done' : index === session.stepIndex ? 'is-now' : ''
-            }
-          >
-            {index < doneSteps ? '✓' : index + 1}
-          </li>
-        ))}
-      </ol>
+        <h1>{mission.title}</h1>
+        <ol className="dq-path" aria-label={`Step ${session.stepIndex + 1} of ${totalSteps}`}>
+          {mission.activities.map((activity, index) => {
+            const isDone = index < doneSteps;
+            return (
+              <li
+                key={activity.activityID}
+                className={isDone ? 'is-done' : index === session.stepIndex ? 'is-now' : undefined}
+              >
+                {isDone ? <Icon name="check" /> : index + 1}
+              </li>
+            );
+          })}
+        </ol>
+      </header>
 
       {run.resumed && (
-        <div className="dq-resume">
-          <p>Welcome back! You can carry on from step {session.stepIndex + 1}.</p>
-          <Button variant="outline" onClick={run.restart}>
+        <p className="dq-resume">
+          Welcome back! You can carry on from step {session.stepIndex + 1}.
+          <button type="button" className="dq-textlink" onClick={run.restart}>
             Start again
-          </Button>
-        </div>
+          </button>
+        </p>
       )}
 
       <ActivityStepCard
         key={run.activity.activityID}
         activity={run.activity}
         stepNumber={session.stepIndex + 1}
+        picture={mission.picture ?? 'star'}
         feedback={run.feedback}
         finished={session.phase === 'step_finished'}
         onAnswer={run.answer}

@@ -5,6 +5,7 @@ import { MatchView } from './MatchView';
 export const matchActivity: ActivityTypeDefinition<MatchConfig, MatchedIDs[]> = {
   type: 'match',
   parseConfig: parseMatch,
+  getPrompt: (config) => config.question,
   checkAnswer: checkMatch,
   View: MatchView,
 };
