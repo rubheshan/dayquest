@@ -56,11 +56,13 @@ function show(mission: Mission, studentID: string | null = 's1') {
 function playBrushTeeth() {
   tap('Toothbrush');
   tap(/Next step/);
+  tap('I did this step!');
+  tap(/Next step/);
+  tap('I did this step!');
+  tap(/Next step/);
   tap('Put on toothpaste');
   tap('Brush your teeth');
   tap('Rinse with water');
-  tap(/Next step/);
-  tap('I did this step!');
 }
 
 beforeEach(() => {
@@ -75,19 +77,19 @@ test('a child plays a whole mission and it is saved', async () => {
   playBrushTeeth();
 
   expect(screen.getByRole('heading', { name: 'Mission Complete!' })).toBeTruthy();
-  expect(screen.getByText('★ 30 points')).toBeTruthy();
+  expect(screen.getByText('★ 45 points')).toBeTruthy();
   expect(screen.getByText('Bright Smile Star')).toBeTruthy();
 
   await waitFor(() => {
-    expect(db.saved.filter((item) => item.table === 'activity_completions')).toHaveLength(3);
+    expect(db.saved.filter((item) => item.table === 'activity_completions')).toHaveLength(4);
     expect(db.saved.filter((item) => item.table === 'progress').at(-1)?.row).toMatchObject({
-      completed_tasks: 3,
-      total_points: 30,
+      completed_tasks: 4,
+      total_points: 45,
       status: 'completed',
     });
   });
-  // The old code sent the final reward twice.
-  expect(db.saved.filter((item) => item.table === 'student_rewards')).toHaveLength(1);
+  // One per step. The old code sent the final reward twice.
+  expect(db.saved.filter((item) => item.table === 'student_rewards')).toHaveLength(4);
 });
 
 test('a wrong tap is gentle and costs nothing', () => {
@@ -102,12 +104,12 @@ test('a wrong tap is gentle and costs nothing', () => {
 });
 
 test('double taps on the last step give points once', async () => {
-  show(brushTeeth);
-  tap('Toothbrush');
+  show({ ...MISSIONS[2], isBuiltIn: false });
+  tap('Foot');
+  tap('Hand');
   tap(/Next step/);
-  tap('Put on toothpaste');
-  tap('Brush your teeth');
-  tap('Rinse with water');
+  tap('Socks');
+  tap('Shoes');
   tap(/Next step/);
   const done = screen.getByRole('button', { name: 'I did this step!' });
   done.click();
@@ -123,7 +125,7 @@ test('leaving mid-mission resumes, and can start again', () => {
   show(brushTeeth);
   expect(screen.getByText(/carry on from step 2/)).toBeTruthy();
   tap('Start again');
-  expect(screen.getByText('Step 1 of 3')).toBeTruthy();
+  expect(screen.getByText('Step 1 of 4')).toBeTruthy();
 });
 
 test('match: pairs can be made in any order', () => {
@@ -141,7 +143,7 @@ test('offline steps wait in the queue', async () => {
   show(brushTeeth);
   playBrushTeeth();
   await new Promise((resolve) => setTimeout(resolve, 20));
-  expect(getPendingSyncItems()).toHaveLength(7); // 3 steps x 2 records + 1 reward
+  expect(getPendingSyncItems()).toHaveLength(12); // 4 steps x (2 records + 1 reward)
 });
 
 test.each([
@@ -162,6 +164,6 @@ test('the celebration never waits for a network that hangs', () => {
   show(brushTeeth);
   playBrushTeeth(); // Fully synchronous: any awaited request would fail this test.
   expect(screen.getByRole('heading', { name: 'Mission Complete!' })).toBeTruthy();
-  // Already safe on the device: 3 steps x 2 records + 1 reward.
-  expect(getPendingSyncItems()).toHaveLength(7);
+  // Already safe on the device: 4 steps x (2 records + 1 reward).
+  expect(getPendingSyncItems()).toHaveLength(12);
 });

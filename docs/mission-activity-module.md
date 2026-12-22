@@ -27,7 +27,7 @@ Maps to the Assignment 1 report: classes `Mission` and `Activity` (2.1), the seq
 Run in the Supabase SQL Editor, in this order:
 
 1. `supabase/migrations/0003_mission_activity.sql` adds four columns. Existing data is kept.
-2. `supabase/seed_missions.sql` adds the six default missions. A mission whose title already exists is skipped.
+2. `supabase/seed_missions.sql` adds the six default missions. A mission whose title already exists is upgraded in place, keeping its ids, rewards and every child's progress.
 
 The app also works before step 1; every step then shows as "I did this step!".
 

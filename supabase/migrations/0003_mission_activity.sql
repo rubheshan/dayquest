@@ -4,7 +4,7 @@
 begin;
 
 alter table public.missions
-  add column if not exists learning_level text not null default 'Beginner',
+  add column if not exists learning_level text not null default 'beginner', -- same spelling as students
   add column if not exists picture text;
 
 -- activity_type has no CHECK list on purpose: a new type is added in the app
