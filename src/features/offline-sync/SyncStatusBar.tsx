@@ -7,6 +7,7 @@ import {
 } from './syncQueue';
 
 const RETRY_INTERVAL_MS = 30_000;
+const SLOW_SAVE_MS = 2_000;
 
 export function SyncStatusBar() {
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -15,6 +16,19 @@ export function SyncStatusBar() {
   const [pendingCount, setPendingCount] = useState<number>(
     () => getPendingSyncItems().length,
   );
+
+  // Every step passes through the queue, so only a slow save is worth showing.
+  const [isSlow, setIsSlow] = useState(false);
+  const hasPending = pendingCount > 0;
+
+  useEffect(() => {
+    if (!hasPending) return;
+    const timer = window.setTimeout(() => setIsSlow(true), SLOW_SAVE_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setIsSlow(false);
+    };
+  }, [hasPending]);
 
   useEffect(() => {
     const refreshCount = () => setPendingCount(getPendingSyncItems().length);
@@ -47,15 +61,25 @@ export function SyncStatusBar() {
     };
   }, []);
 
+  // One short badge: a second one made the header wrap and moved the whole page
+  // while a child was about to tap.
+  let label = 'Online';
+  let tone: 'success' | 'warning' | 'info' = 'success';
+  if (!isOnline) {
+    label = hasPending ? `Offline (${pendingCount})` : 'Offline';
+    tone = 'warning';
+  } else if (isSlow) {
+    label = 'Saving…';
+    tone = 'info';
+  }
+
   return (
-    <div className="dq-sync-bar" aria-live="polite">
-      <StatusBadge
-        label={isOnline ? 'Online' : 'Offline Mode'}
-        tone={isOnline ? 'success' : 'warning'}
-      />
-      {pendingCount > 0 && (
-        <StatusBadge label={`${pendingCount} pending sync`} tone="info" />
-      )}
+    <div
+      className="dq-sync-bar"
+      aria-live="polite"
+      title={hasPending ? `${pendingCount} updates saved on this device, waiting to send` : undefined}
+    >
+      <StatusBadge label={label} tone={tone} />
     </div>
   );
 }
