@@ -14,14 +14,18 @@ vi.mock('../src/lib/supabase', () => ({
       const read = {
         select: () => read,
         eq: () => read,
+        retry: () => read,
+        abortSignal: () => read,
         maybeSingle: async () => ({ data: db.savedProgress, error: null }),
-        upsert: async (row: Record<string, unknown>) => {
-          db.beforeUpsert?.();
-          db.beforeUpsert = null;
-          if (db.fail) return { error: { message: 'offline' } };
-          db.calls.push({ table, method: 'upsert', row });
-          return { error: null };
-        },
+        upsert: (row: Record<string, unknown>) => ({
+          abortSignal: async () => {
+            db.beforeUpsert?.();
+            db.beforeUpsert = null;
+            if (db.fail) return { error: { message: 'offline' } };
+            db.calls.push({ table, method: 'upsert', row });
+            return { error: null };
+          },
+        }),
       };
       return read;
     },
@@ -42,12 +46,9 @@ beforeEach(() => {
   Object.assign(db, { calls: [], savedProgress: null, fail: false, beforeUpsert: null });
 });
 
-test('a step saved while syncing is not lost', async () => {
+test('a step saved while syncing is sent too, not lost', async () => {
   enqueueSyncItem(completion(1));
   db.beforeUpsert = () => enqueueSyncItem(completion(2));
-
-  expect(await flushSyncQueue()).toBe(1);
-  expect(getPendingSyncItems()[0].payload.activityID).toBe(2);
 
   expect(await flushSyncQueue()).toBe(0);
   expect(db.calls.map((call) => call.row.activity_id)).toEqual([1, 2]);
@@ -57,6 +58,7 @@ test('failed items stay queued', async () => {
   db.fail = true;
   enqueueSyncItem(completion(1));
   expect(await flushSyncQueue()).toBe(1);
+  expect(getPendingSyncItems()).toHaveLength(1);
 });
 
 test('two flushes at once send each item only once', async () => {

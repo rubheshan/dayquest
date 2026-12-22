@@ -26,6 +26,14 @@ export function enqueueSyncItem(item: Omit<PendingSyncItem, 'id' | 'createdAt'>)
   notifyQueueUpdated();
 }
 
+/** True while this device holds newer data than the server for a student. */
+export function hasPendingSyncItems(studentID: string): boolean {
+  return getPendingSyncItems().some((item) => item.payload.studentID === studentID);
+}
+
+// A request that never answers must not block the items behind it.
+const requestTimeout = () => AbortSignal.timeout(10_000);
+
 let activeFlush: Promise<number> | null = null;
 
 /**
@@ -40,22 +48,26 @@ export function flushSyncQueue(): Promise<number> {
 }
 
 async function sendPendingItems(): Promise<number> {
-  for (const item of getPendingSyncItems()) {
+  const attempted = new Set<string>();
+
+  // Re-read the queue every time: a child may finish another step while an item
+  // is being sent, and that step must be neither overwritten nor left waiting.
+  for (;;) {
+    const item = getPendingSyncItems().find((pending) => !attempted.has(pending.id));
+    if (!item) return getPendingSyncItems().length;
+    attempted.add(item.id);
+
     try {
       await sendItem(item);
     } catch {
       continue; // Stays in the queue for the next attempt.
     }
-    // Re-read the queue: a child may have finished another step while this item
-    // was being sent, and writing back the old list would delete that step.
     writeStorage(
       QUEUE_KEY,
       getPendingSyncItems().filter((pending) => pending.id !== item.id),
     );
     notifyQueueUpdated();
   }
-
-  return getPendingSyncItems().length;
 }
 
 async function sendItem(item: PendingSyncItem): Promise<void> {
@@ -69,7 +81,7 @@ async function sendItem(item: PendingSyncItem): Promise<void> {
         completed_at: String(item.payload.completedAt ?? new Date().toISOString()),
       },
       { onConflict: 'student_id,activity_id' },
-    );
+    ).abortSignal(requestTimeout());
     if (error) throw new Error(error.message);
   } else if (item.type === 'progress_update') {
     await sendProgressUpdate(studentID, item.payload);
@@ -80,7 +92,7 @@ async function sendItem(item: PendingSyncItem): Promise<void> {
         reward_id: Number(item.payload.rewardID),
       },
       { onConflict: 'student_id,reward_id' },
-    );
+    ).abortSignal(requestTimeout());
     if (error) throw new Error(error.message);
   }
 }
@@ -101,6 +113,8 @@ async function sendProgressUpdate(
     .select('completed_tasks, total_points, status')
     .eq('student_id', studentID)
     .eq('mission_id', missionID)
+    .retry(false)
+    .abortSignal(requestTimeout())
     .maybeSingle();
   if (readError) throw new Error(readError.message);
 
@@ -123,6 +137,6 @@ async function sendProgressUpdate(
       updated_at: String(payload.updatedAt ?? new Date().toISOString()),
     },
     { onConflict: 'student_id,mission_id' },
-  );
+  ).abortSignal(requestTimeout());
   if (error) throw new Error(error.message);
 }
