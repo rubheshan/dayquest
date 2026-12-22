@@ -8,4 +8,6 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react()],
+  // Drawings stay as files: the CSS uses some of them many times.
+  build: { assetsInlineLimit: 0 },
 })

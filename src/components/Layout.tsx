@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { getArt } from './art';
 import { logout, useAuth } from '../features/authentication';
 import { SyncStatusBar } from '../features/offline-sync';
 
@@ -27,11 +28,7 @@ export function Layout({ children }: LayoutProps) {
     <div className="dq-shell">
       <header className="dq-header">
         <Link to={user?.role === 'teacher' ? '/teacher' : '/missions'} className="dq-brand">
-          {/* A sun with a hill in front of it. */}
-          <svg viewBox="0 0 40 40" aria-hidden="true">
-            <path d="M20 2a18 18 0 0 1 17.6 21.8C31 27 27 19 19.5 20.5S9 28 2.5 24A18 18 0 0 1 20 2z" />
-            <path d="M4.5 29.5C11 32 15 26.5 21 25.5s9 5 14.8 3.5a18 18 0 0 1-31.300.5z" />
-          </svg>
+          <img src={getArt('logo')} alt="" />
           DayQuest
         </Link>
 

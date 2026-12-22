@@ -58,10 +58,7 @@ export function ActivityStepCard({
       </div>
 
       <footer className="dq-ground">
-        <svg className="dq-ground__hills" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
-          <path className="dq-scene__far" d="M0 60C170 4 330 0 520 38s330 4 480-34v86H0z" />
-          <path className="dq-scene__ground" d="M0 84c190-26 330 10 500-4s320-54 500-24v44H0z" />
-        </svg>
+        <div className="dq-ground__hills" aria-hidden="true" />
         {/* Always present so screen readers announce changes to it. */}
         <p role="status" className={feedback ? `is-${feedback.status}` : undefined}>
           {feedback?.text}

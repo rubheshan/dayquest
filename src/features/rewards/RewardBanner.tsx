@@ -8,9 +8,7 @@ interface RewardBannerProps {
 export function RewardBanner({ reward }: RewardBannerProps) {
   return (
     <div className="dq-reward">
-      <span className="dq-medal" data-light={getDayLight(reward.rewardID)}>
-        <Picture name="star" />
-      </span>
+      <Picture name={`medal-${getDayLight(reward.rewardID)}`} />
       <strong>{reward.badge}</strong>
       <span className="dq-muted">{reward.title}</span>
       <span>{reward.points} points</span>
