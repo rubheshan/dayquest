@@ -29,7 +29,7 @@ export function MissionRun({ mission, studentID }: MissionRunProps) {
   }
 
   return (
-    <div className="dq-page dq-page--narrow">
+    <div className="dq-page dq-page--mission">
       <div className="dq-row dq-row--between">
         <div className="dq-row">
           <Picture name={mission.picture ?? '⭐'} />

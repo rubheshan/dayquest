@@ -257,8 +257,8 @@ const DEFINITIONS: MissionDefinition[] = [
         },
       },
       {
-        taskName: 'What is each one for?',
-        instructions: 'Look at the things on top. Tap when we use each one.',
+        taskName: 'Match your things',
+        instructions: 'Look at the things on top. Tap what we use each one for.',
         guidance: {
           visualInstruction: 'Water bottle for drinking, pencil case for writing',
           audioInstruction: 'We use the water bottle to drink. We use the pencil case to write.',

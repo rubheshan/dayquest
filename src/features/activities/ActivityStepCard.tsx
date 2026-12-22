@@ -29,7 +29,7 @@ export function ActivityStepCard({
   onNext,
 }: ActivityStepCardProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const nextRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
   const { View } = initTask(activity);
 
   // A new step: start at its top and let screen readers announce it.
@@ -38,7 +38,7 @@ export function ActivityStepCard({
   }, [stepNumber]);
 
   useEffect(() => {
-    if (finished) nextRef.current?.scrollIntoView?.({ block: 'nearest' });
+    if (finished) resultRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [finished]);
 
   return (
@@ -50,23 +50,27 @@ export function ActivityStepCard({
         <p className="dq-step-instructions">{activity.instructions}</p>
       </header>
 
-      <GuidancePanel guidance={activity.guidance} />
+      <div className="dq-step-body">
+        <div className="dq-step-task">
+          <View seed={activity.activityID} disabled={finished} onAnswer={onAnswer} />
 
-      <View seed={activity.activityID} disabled={finished} onAnswer={onAnswer} />
+          <div className="dq-step-result" ref={resultRef}>
+            {/* Always present so screen readers announce changes to it. */}
+            <p
+              className={feedback ? `dq-step-feedback dq-step-feedback--${feedback.status}` : ''}
+              role="status"
+            >
+              {feedback?.text}
+            </p>
+            {finished && (
+              <Button className="dq-btn--big" onClick={onNext}>
+                Next step →
+              </Button>
+            )}
+          </div>
+        </div>
 
-      <div className="dq-step-result" ref={nextRef}>
-        {/* Always present so screen readers announce changes to it. */}
-        <p
-          className={feedback ? `dq-step-feedback dq-step-feedback--${feedback.status}` : ''}
-          role="status"
-        >
-          {feedback?.text}
-        </p>
-        {finished && (
-          <Button className="dq-btn--big" onClick={onNext}>
-            Next step →
-          </Button>
-        )}
+        <GuidancePanel guidance={activity.guidance} />
       </div>
     </section>
   );
