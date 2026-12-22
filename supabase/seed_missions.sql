@@ -70,7 +70,9 @@ begin
         "task_name": "Rinse with water",
         "instructions": "Rinse your mouth and put the toothbrush back neatly.",
         "activity_type": "self_check",
-        "activity_config": {},
+        "activity_config": {
+          "picture": "cup"
+        },
         "visual_instruction": "Cup of water and clean sink",
         "audio_instruction": "Rinse your mouth with water and put your toothbrush away.",
         "reward": {
@@ -652,6 +654,13 @@ $json$::jsonb)
               audio_instruction = activity->>'audio_instruction'
           where activity_id = current_activity_id;
         end if;
+
+      else
+        -- Adds a picture to an "I did this step!" that has no settings yet.
+        update public.activities
+        set activity_config = activity->'activity_config'
+        where id = current_activity_id
+          and activity_type = 'self_check' and activity_config = '{}'::jsonb;
       end if;
     end loop;
   end loop;

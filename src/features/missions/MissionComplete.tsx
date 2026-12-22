@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Card, Picture } from '../../components';
+import { DayScene, getDayLight, Icon, Picture } from '../../components';
 import type { Mission } from '../../types';
-import { RewardBanner } from '../rewards';
 
 interface MissionCompleteProps {
   mission: Mission;
@@ -12,6 +11,7 @@ interface MissionCompleteProps {
   onPlayAgain: () => void;
 }
 
+/** The same place the child started from, with the sun now fully up. */
 export function MissionComplete({
   mission,
   points,
@@ -19,48 +19,49 @@ export function MissionComplete({
   onPlayAgain,
 }: MissionCompleteProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const rewards = mission.activities.flatMap((activity) =>
-    activity.reward ? [{ ...activity.reward, title: activity.taskName }] : [],
-  );
+  const light = getDayLight(mission.missionID);
+  const badges = mission.activities.flatMap((activity) => activity.reward ?? []);
 
   useEffect(() => headingRef.current?.focus(), []);
 
   return (
-    <div className="dq-page dq-page--narrow">
-      <Card>
-        <div className="dq-stack">
-          <div className="dq-complete-hero">
-            <Picture name={mission.picture ?? '⭐'} />
-            <h1 ref={headingRef} tabIndex={-1}>
-              Mission Complete!
-            </h1>
-            <p className="dq-muted">You finished every step of {mission.title}.</p>
-            <p className="dq-metric">★ {points} points</p>
-          </div>
-
-          {rewards.map((reward) => (
-            <RewardBanner key={reward.rewardID} reward={reward} />
-          ))}
-
-          {!isSaved && (
-            <p className="dq-muted">This was a practice run, so points are not saved.</p>
-          )}
-
-          <div className="dq-row">
-            <Link to="/missions" className="dq-btn dq-btn--primary dq-btn--big">
-              More missions
+    <div className="dq-full dq-day dq-day--done" data-light={light}>
+      <section className="dq-day__now">
+        <DayScene light={light} picture={mission.picture ?? 'star'} />
+        <div className="dq-day__words">
+          <p className="dq-day__label">{mission.title}</p>
+          <h1 ref={headingRef} tabIndex={-1}>
+            Mission Complete!
+          </h1>
+          <p className="dq-points">
+            {points} <span>points</span>
+          </p>
+          {!isSaved && <p>This was a practice run, so points are not saved.</p>}
+          <div className="dq-day__go">
+            <Link to="/missions" className="dq-go">
+              More missions <Icon name="arrow" />
             </Link>
-            <Button variant="outline" className="dq-btn--big" onClick={onPlayAgain}>
+            <button type="button" className="dq-textlink" onClick={onPlayAgain}>
               Play again
-            </Button>
-            {isSaved && (
-              <Link to="/rewards" className="dq-btn dq-btn--outline dq-btn--big">
-                My rewards
-              </Link>
-            )}
+            </button>
           </div>
         </div>
-      </Card>
+      </section>
+
+      {badges.length > 0 && (
+        <section className="dq-badges" aria-label="Badges you earned">
+          <ul>
+            {badges.map((reward) => (
+              <li key={reward.rewardID}>
+                <span className="dq-medal">
+                  <Picture name="star" />
+                </span>
+                {reward.badge}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

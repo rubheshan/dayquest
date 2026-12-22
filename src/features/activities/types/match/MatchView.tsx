@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { ActivityViewProps } from '../../activityType';
 import { shuffleItems } from '../../activityItems';
 import { ItemButton } from '../../ItemButton';
 import type { MatchConfig, MatchedIDs } from './logic';
 
-/** Tap a picture on top, then its partner below. No dragging needed. */
+/** Tap a picture on the left, then its partner on the right. No dragging needed. */
 export function MatchView({
   config,
   seed,
@@ -38,59 +38,57 @@ export function MatchView({
     }
   }
 
-  function pairNumber(itemID: string): string | undefined {
-    const index = matched.findIndex((pair) => pair.includes(itemID));
-    return index >= 0 ? String(index + 1) : undefined;
-  }
+  const isMatched = (itemID: string) => matched.some((pair) => pair.includes(itemID));
+  const rowCount = config.pairs.length;
 
   return (
-    <div className="dq-activity">
-      <p className="dq-activity__question">{config.question}</p>
-
-      <div className="dq-items" role="group" aria-label="Pick one">
-        {config.pairs.map(({ left }) => {
-          const number = pairNumber(left.id);
-          return (
-            <ItemButton
-              key={left.id}
-              item={left}
-              state={number ? 'correct' : left.id === activeID ? 'picked' : 'idle'}
-              badge={number}
-              pressed={!number && left.id === activeID}
-              disabled={disabled || Boolean(number)}
-              onTap={() => {
-                setPickedID(left.id);
-                setMistakes(0);
-              }}
-            />
-          );
-        })}
+    <div className="dq-match" style={{ '--rows': rowCount } as CSSProperties}>
+      <div className="dq-match__side" role="group" aria-label="Pick one">
+        {config.pairs.map(({ left }) => (
+          <ItemButton
+            key={left.id}
+            item={left}
+            state={isMatched(left.id) ? 'correct' : left.id === activeID ? 'picked' : 'idle'}
+            pressed={!isMatched(left.id) && left.id === activeID}
+            disabled={disabled || isMatched(left.id)}
+            onTap={() => {
+              setPickedID(left.id);
+              setMistakes(0);
+            }}
+          />
+        ))}
       </div>
 
-      <p className="dq-activity__arrow" aria-hidden="true">
-        ↓ goes with ↓
-      </p>
-
-      <div className="dq-items" role="group" aria-label="Pick its partner">
-        {rightItems.map((item) => {
-          const number = pairNumber(item.id);
-          return (
-            <ItemButton
-              key={item.id}
-              item={item}
-              state={
-                number
-                  ? 'correct'
-                  : mistakes >= 2 && item.id === partnerID
-                    ? 'hint'
-                    : 'idle'
-              }
-              badge={number}
-              disabled={disabled || Boolean(number)}
-              onTap={() => handleRightTap(item.id)}
-            />
-          );
+      {/* A line joins each finished pair. Each row is 100 units high. */}
+      <svg
+        className="dq-match__lines"
+        viewBox={`0 0 100 ${rowCount * 100}`}
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {matched.map(([leftID, rightID]) => {
+          const from = config.pairs.findIndex(({ left }) => left.id === leftID) * 100 + 50;
+          const to = rightItems.findIndex((item) => item.id === rightID) * 100 + 50;
+          return <path key={leftID} d={`M0 ${from}C50 ${from} 50 ${to} 100 ${to}`} />;
         })}
+      </svg>
+
+      <div className="dq-match__side" role="group" aria-label="Pick its partner">
+        {rightItems.map((item) => (
+          <ItemButton
+            key={item.id}
+            item={item}
+            state={
+              isMatched(item.id)
+                ? 'correct'
+                : mistakes >= 2 && item.id === partnerID
+                  ? 'hint'
+                  : 'idle'
+            }
+            disabled={disabled || isMatched(item.id)}
+            onTap={() => handleRightTap(item.id)}
+          />
+        ))}
       </div>
     </div>
   );

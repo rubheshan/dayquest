@@ -24,7 +24,7 @@ export function completeTask(activity: Activity, answer: unknown): TaskResult {
 
   if (status === 'complete') {
     playStepFeedbackSound();
-    return { status, feedback: `Great job! You finished "${activity.taskName}".` };
+    return { status, feedback: 'Great job!' };
   }
   if (status === 'continue') {
     playTapSound();

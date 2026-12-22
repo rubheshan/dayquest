@@ -19,6 +19,7 @@ function register<Config, Answer>(
       if (config === null) return null;
       return {
         type: definition.type,
+        prompt: definition.getPrompt?.(config) ?? null,
         checkAnswer: (answer) => definition.checkAnswer(config, answer as Answer),
         View: (props) => createElement(definition.View, { ...props, config }),
       };

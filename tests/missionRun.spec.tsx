@@ -77,7 +77,7 @@ test('a child plays a whole mission and it is saved', async () => {
   playBrushTeeth();
 
   expect(screen.getByRole('heading', { name: 'Mission Complete!' })).toBeTruthy();
-  expect(screen.getByText('★ 45 points')).toBeTruthy();
+  expect(screen.getByText('45')).toBeTruthy();
   expect(screen.getByText('Bright Smile Star')).toBeTruthy();
 
   await waitFor(() => {
@@ -114,7 +114,7 @@ test('double taps on the last step give points once', async () => {
   const done = screen.getByRole('button', { name: 'I did this step!' });
   done.click();
   done.click();
-  await waitFor(() => expect(screen.getByText('★ 30 points')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('30')).toBeTruthy());
 });
 
 test('leaving mid-mission resumes, and can start again', () => {
@@ -125,7 +125,7 @@ test('leaving mid-mission resumes, and can start again', () => {
   show(brushTeeth);
   expect(screen.getByText(/carry on from step 2/)).toBeTruthy();
   tap('Start again');
-  expect(screen.getByText('Step 1 of 4')).toBeTruthy();
+  expect(screen.getByRole('list', { name: 'Step 1 of 4' })).toBeTruthy();
 });
 
 test('match: pairs can be made in any order', () => {

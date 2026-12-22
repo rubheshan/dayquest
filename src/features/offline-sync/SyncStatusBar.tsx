@@ -64,13 +64,13 @@ export function SyncStatusBar() {
   // One short badge: a second one made the header wrap and moved the whole page
   // while a child was about to tap.
   let label = 'Online';
-  let tone: 'success' | 'warning' | 'info' = 'success';
+  let tone: 'neutral' | 'warning' | 'success' = 'neutral';
   if (!isOnline) {
     label = hasPending ? `Offline (${pendingCount})` : 'Offline';
     tone = 'warning';
   } else if (isSlow) {
     label = 'Saving…';
-    tone = 'info';
+    tone = 'success';
   }
 
   return (
