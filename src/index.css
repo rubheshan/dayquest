@@ -1,28 +1,29 @@
-@import '@fontsource/andika/latin-400.css';
-@import '@fontsource/andika/latin-700.css';
+@import '@fontsource/mali/latin-500.css';
+@import '@fontsource/mali/latin-700.css';
 @import './styles/day.css';
 
 /*
- * DayQuest: a picture book of the day. Flat shapes, no outlines, no shadows.
- * Andika is made for people who are learning to read: no two letters look alike.
+ * DayQuest, in crayon. Everything is drawn: wax on warm paper, a cocoa outline,
+ * wobbly edges. No straight rules, no shadows, no gradients.
+ * Mali is based on a child's own handwriting, and I, l and 1 still differ.
  */
 :root {
-  --navy: #22284b;
-  --yellow: #ffc93c;
-  --paper: #eef4f4;
-  --quiet: #535b7c;
-  --line: #c9d4da;
+  --cocoa: #4a312b;
+  --yellow: #ffd75e;
+  --paper: #fffaef;
+  --quiet: #7a5f55;
 
   /* A page's light replaces these (styles/day.css). */
   --sky: var(--paper);
-  --ink: var(--navy);
+  --ink: var(--cocoa);
 
-  --edge: clamp(1.25rem, 5vw, 4.5rem);
+  --edge: clamp(20px, 5vw, 4.5rem);
   --header: 4.5rem;
 
-  font-family: 'Andika', 'Segoe UI', system-ui, sans-serif;
-  line-height: 1.5;
-  color: var(--navy);
+  font-family: 'Mali', 'Comic Sans MS', system-ui, sans-serif;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--cocoa);
 }
 
 /* Everything grows with the screen, so a smartboard reads from the back row. */
@@ -55,6 +56,22 @@ a {
   outline-offset: 4px;
 }
 
+/*
+ * Stencils are fetched separately from ordinary pictures, so preloadArt() cannot
+ * keep them. Using them all here does: a child who loses Wi-Fi keeps every mark.
+ */
+body::before {
+  content: '';
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  mask-image:
+    url(./assets/art/icon-arrow.webp), url(./assets/art/icon-back.webp),
+    url(./assets/art/icon-check.webp), url(./assets/art/icon-speaker.webp),
+    url(./assets/art/stroke.webp), url(./assets/art/panel.webp), url(./assets/art/grain.webp),
+    url(./assets/art/scribble.webp), url(./assets/art/rays.webp);
+}
+
 .dq-sr {
   position: absolute;
   width: 1px;
@@ -65,27 +82,44 @@ a {
 }
 
 .dq-icon {
-  width: 1.25em;
+  display: block;
   flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: 1.25em;
+  aspect-ratio: 1;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+
+.dq-icon--arrow {
+  mask-image: url(./assets/art/icon-arrow.webp);
+}
+
+.dq-icon--back {
+  mask-image: url(./assets/art/icon-back.webp);
+}
+
+.dq-icon--check {
+  mask-image: url(./assets/art/icon-check.webp);
+}
+
+.dq-icon--speaker {
+  mask-image: url(./assets/art/icon-speaker.webp);
 }
 
 /* The one main action on a screen. Yellow always means "go". */
 .dq-go {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.875rem;
+  gap: 0.75rem;
   min-height: 4.75rem;
-  padding: 0 2.25rem 2px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--yellow);
-  color: var(--navy);
+  padding: 0 1rem 4px;
+  border: 1.125rem solid transparent;
+  border-width: 0.5rem 1.125rem;
+  border-image: url(./assets/art/button-sun.webp) 60 72 fill / 1.125rem 1.375rem stretch;
+  background: none;
+  color: var(--cocoa);
   font: inherit;
   font-size: 1.625rem;
   font-weight: 700;
@@ -98,24 +132,41 @@ a {
 }
 
 .dq-textlink {
+  position: relative;
   min-height: 3rem;
-  padding: 0;
+  padding: 0 2px;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   font-weight: 700;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 5px;
   cursor: pointer;
+}
+
+/* Every underline and rule is one long crayon stroke. */
+.dq-textlink::after,
+.dq-nav__link[aria-current]::after,
+.dq-card::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 3px;
+  height: 8px;
+  background: currentColor;
+  /* Short lines show part of the stroke. Squeezing it would blur the wax. */
+  mask: url(./assets/art/stroke.webp) 0 0 / max(100%, 13rem) 100%;
 }
 
 /* Shell ------------------------------------------------------------------ */
 .dq-shell {
+  position: relative;
+  isolation: isolate;
   min-height: 100svh;
   background: var(--sky);
   color: var(--ink);
+}
+
+.dq-shell:not(:has(> .dq-main > [data-light])) {
+  background: var(--paper) url(./assets/art/paper.webp) 0 0 / 15rem;
 }
 
 .dq-header {
@@ -124,7 +175,7 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 2.25rem;
+  gap: 0 1.75rem;
   min-height: var(--header);
   padding: 8px var(--edge);
 }
@@ -135,20 +186,19 @@ a {
   gap: 10px;
   font-size: 1.5rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
 }
 
-.dq-brand svg {
-  width: 2.375rem;
-  fill: var(--ink);
+.dq-brand img {
+  width: 3.5rem;
 }
 
 .dq-nav {
   display: flex;
-  gap: 1.75rem;
+  gap: 1.375rem;
 }
 
 .dq-nav__link {
+  position: relative;
   display: grid;
   align-items: center;
   min-height: 3rem;
@@ -157,13 +207,12 @@ a {
 
 .dq-nav__link[aria-current] {
   font-weight: 700;
-  box-shadow: inset 0 -4px var(--ink);
 }
 
 .dq-header__account {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1rem;
   margin-left: auto;
 }
 
@@ -184,8 +233,7 @@ a {
 
 .dq-page h1 {
   font-size: clamp(2.5rem, 5vw, 4rem);
-  line-height: 1.04;
-  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 .dq-page__header {
@@ -212,11 +260,16 @@ a {
 
 /* A section, not a box: a rule and a heading are enough. */
 .dq-card {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 1rem;
-  padding-top: 1.125rem;
-  border-top: 3px solid var(--navy);
+  padding-top: 1.375rem;
+}
+
+.dq-card::before {
+  inset: 0 -4px auto;
+  height: 11px;
 }
 
 .dq-card__title {
@@ -245,31 +298,28 @@ a {
 .dq-metric {
   font-size: 3.5rem;
   font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
+  line-height: 1.1;
 }
 
 .dq-btn {
-  min-height: 3rem;
-  padding: 0 1.25rem 1px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--navy);
-  color: #ffffff;
+  min-height: 3.25rem;
+  padding: 0 0.5rem 2px;
+  border: 0.75rem solid transparent;
+  border-width: 0.375rem 0.75rem;
+  border-image: url(./assets/art/button-sun.webp) 60 72 fill / 0.75rem 0.9375rem stretch;
+  background: none;
+  color: var(--cocoa);
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
 
 .dq-btn--outline {
-  background: none;
-  color: var(--navy);
-  box-shadow: inset 0 0 0 2px var(--navy);
+  border-image-source: url(./assets/art/button-paper.webp);
 }
 
 .dq-btn--secondary {
-  background: var(--yellow);
-  color: var(--navy);
+  border-image-source: url(./assets/art/button-coral.webp);
 }
 
 .dq-btn:disabled,
@@ -288,19 +338,17 @@ a {
 
 .dq-badge--success,
 .dq-badge--warning {
-  padding: 1px 10px 2px;
-  border-radius: 4px;
+  padding: 2px 0.75rem 4px;
+  mask: url(./assets/art/panel.webp) 0 0 / 100% 100%;
   font-weight: 700;
 }
 
 .dq-badge--success {
   background: var(--yellow);
-  color: var(--navy);
 }
 
 .dq-badge--warning {
-  background: #b0503a;
-  color: #ffffff;
+  background: #ffb3a3;
 }
 
 .dq-list {
@@ -319,9 +367,10 @@ a {
   padding: 1rem 0;
 }
 
+/* Dots of crayon between rows. */
 .dq-list__item + .dq-list__item,
 .dq-report-row + .dq-report-row {
-  border-top: 1px solid var(--line);
+  border-top: 3px dotted #dccbb8;
 }
 
 .dq-list__item strong,
@@ -334,7 +383,9 @@ a {
 }
 
 .dq-list__item.is-selected {
-  box-shadow: -1.25rem 0 var(--paper), -1.625rem 0 var(--yellow);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--yellow) 32%, transparent);
+  box-shadow: 0 0 0 0.75rem color-mix(in srgb, var(--yellow) 32%, transparent);
 }
 
 .dq-reward {
@@ -343,9 +394,9 @@ a {
   gap: 4px;
 }
 
-.dq-reward .dq-medal {
-  width: 8.25rem;
-  margin-bottom: 12px;
+.dq-reward .dq-picture {
+  width: 9rem;
+  margin: 0.75rem 0 1rem 0.5rem;
 }
 
 .dq-reward strong {
@@ -361,33 +412,32 @@ a {
 
 .dq-field input {
   width: 100%;
-  min-height: 3.625rem;
-  padding: 0 1rem;
-  border: 0;
-  border-radius: 6px;
-  background: #ffffff;
-  color: var(--navy);
+  min-height: 3.75rem;
+  padding: 0 0.25rem 2px;
+  border: 0.75rem solid transparent;
+  border-width: 0.5rem 0.75rem;
+  border-image: url(./assets/art/button-paper.webp) 60 72 fill / 0.75rem 0.9375rem stretch;
+  background: none;
+  color: var(--cocoa);
   font: inherit;
-  font-weight: 400;
-  font-size: 1.125rem;
+  font-size: 1.1875rem;
 }
 
 .dq-field input::placeholder {
-  color: #6b7391;
+  color: var(--quiet);
 }
 
 .dq-feedback,
 .dq-error {
-  padding: 12px 1rem;
-  border-radius: 6px;
-  background: #ffffff;
-  color: var(--navy);
+  padding: 0.75rem 1.125rem;
+  background: #fffdf6;
+  mask: url(./assets/art/panel.webp) 0 0 / 100% 100%;
+  color: var(--cocoa);
   font-weight: 700;
 }
 
 .dq-error {
-  background: #b0503a;
-  color: #ffffff;
+  background: #ffb3a3;
 }
 
 @media (max-width: 860px) {

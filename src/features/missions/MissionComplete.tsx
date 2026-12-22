@@ -27,6 +27,7 @@ export function MissionComplete({
   return (
     <div className="dq-full dq-day dq-day--done" data-light={light}>
       <section className="dq-day__now">
+        <div className="dq-day__confetti" aria-hidden="true" />
         <DayScene light={light} picture={mission.picture ?? 'star'} />
         <div className="dq-day__words">
           <p className="dq-day__label">{mission.title}</p>
@@ -53,9 +54,7 @@ export function MissionComplete({
           <ul>
             {badges.map((reward) => (
               <li key={reward.rewardID}>
-                <span className="dq-medal">
-                  <Picture name="star" />
-                </span>
+                <Picture name={`medal-${light}`} />
                 {reward.badge}
               </li>
             ))}

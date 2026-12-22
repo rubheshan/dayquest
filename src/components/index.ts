@@ -1,3 +1,4 @@
+export { getArt, preloadArt } from './art';
 export { Button } from './Button';
 export { Card } from './Card';
 export { DayScene } from './DayScene';
