@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { logout, useAuth } from '../features/authentication';
 import { SyncStatusBar } from '../features/offline-sync';
-import { StatusBadge } from './StatusBadge';
 
 interface LayoutProps {
   children: ReactNode;
@@ -27,81 +26,40 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="dq-shell">
       <header className="dq-header">
-        <div className="dq-header__left">
-          <Link
-            to={user?.role === 'teacher' ? '/teacher' : '/missions'}
-            className="dq-brand-link"
-          >
-            <span className="dq-brand-mark" aria-hidden="true">
-              <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-                <defs>
-                  <linearGradient id="dqLogoGrad" x1="0" y1="0" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-                    <stop offset="0%" stopColor="#FCEBF6" />
-                    <stop offset="100%" stopColor="#E8BCE0" />
-                  </linearGradient>
-                </defs>
-                <circle cx="8" cy="9" r="4.5" fill="url(#dqLogoGrad)" stroke="#161616" strokeWidth="1.5" />
-                <path
-                  d="M21 5L9 23"
-                  stroke="#8C3B6E"
-                  strokeWidth="4.5"
-                  strokeLinecap="round"
-                />
-                <circle cx="20" cy="19" r="4" fill="url(#dqLogoGrad)" stroke="#161616" strokeWidth="1.5" />
-              </svg>
-            </span>
-            <div>
-              <strong className="dq-brand-name">DayQuest</strong>
-              <span className="dq-brand-tagline">
-                Turn Daily Life into Learning Adventure
-              </span>
-            </div>
-          </Link>
+        <Link to={user?.role === 'teacher' ? '/teacher' : '/missions'} className="dq-brand">
+          {/* A sun with a hill in front of it. */}
+          <svg viewBox="0 0 40 40" aria-hidden="true">
+            <path d="M20 2a18 18 0 0 1 17.6 21.8C31 27 27 19 19.5 20.5S9 28 2.5 24A18 18 0 0 1 20 2z" />
+            <path d="M4.5 29.5C11 32 15 26.5 21 25.5s9 5 14.8 3.5a18 18 0 0 1-31.300.5z" />
+          </svg>
+          DayQuest
+        </Link>
 
-          <nav className="dq-nav" aria-label="Main navigation">
-            {items.map((item) => {
-              const isActive = pathname === item.to;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={`dq-nav__link ${isActive ? 'is-active' : ''}`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="dq-header__right">
-          {user && (
-            <StatusBadge
-              label={`Hi, ${user.username}`}
-              tone={user.role === 'teacher' ? 'info' : 'neutral'}
-            />
-          )}
-          <SyncStatusBar />
-          {user ? (
-            <button
-              type="button"
-              className="dq-btn dq-btn--dark"
-              onClick={() => void logout()}
+        <nav className="dq-nav" aria-label="Main navigation">
+          {items.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="dq-nav__link"
+              aria-current={pathname === item.to ? 'page' : undefined}
             >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="dq-header__account">
+          <SyncStatusBar />
+          {user && <span>{user.username}</span>}
+          {user && (
+            <button type="button" className="dq-textlink" onClick={() => void logout()}>
               Log out
             </button>
-          ) : (
-            <Link to="/login" className="dq-btn dq-btn--dark">
-              Sign In
-            </Link>
           )}
         </div>
       </header>
 
-      <div className="dq-workspace">
-        <aside className="dq-rail" aria-hidden="true" />
-        <main className="dq-main">{children}</main>
-      </div>
+      <main className="dq-main">{children}</main>
     </div>
   );
 }

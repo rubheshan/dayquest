@@ -65,9 +65,7 @@ export function RewardsPage() {
       ) : (
         <div className="dq-grid">
           {rewards.map((reward) => (
-            <Card key={reward.rewardID}>
-              <RewardBanner reward={reward} />
-            </Card>
+            <RewardBanner key={reward.rewardID} reward={reward} />
           ))}
         </div>
       )}

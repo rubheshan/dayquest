@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react';
+import { Picture } from '../../../../components';
 import type { ActivityViewProps } from '../../activityType';
 import { shuffleItems } from '../../activityItems';
 import { ItemButton } from '../../ItemButton';
 import type { SequenceConfig } from './logic';
 
+/** Numbered places on top fill from left to right, like a first-then board. */
 export function SequenceView({
   config,
   seed,
@@ -26,29 +28,44 @@ export function SequenceView({
   }
 
   return (
-    <div className="dq-activity">
-      <p className="dq-activity__question">{config.question}</p>
-      <div className="dq-items">
-        {items.map((item) => {
-          const position = placedIDs.indexOf(item.id);
-          const placed = position >= 0;
+    <div className="dq-sequence" data-count={items.length}>
+      <ol className="dq-places" aria-label="Your order">
+        {config.items.map((item, index) => {
+          const isPlaced = index < placedIDs.length;
           return (
+            <li
+              key={item.id}
+              className={
+                isPlaced ? 'is-filled' : index === placedIDs.length ? 'is-next' : undefined
+              }
+            >
+              <span className="dq-places__number">{index + 1}</span>
+              {isPlaced && (
+                <>
+                  <Picture name={item.picture} />
+                  <span className="dq-tile__label">{item.label}</span>
+                </>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="dq-choices">
+        {items.map((item) =>
+          placedIDs.includes(item.id) ? (
+            // Keeps its place, so the other pictures never move.
+            <span key={item.id} className="dq-tile-gap" />
+          ) : (
             <ItemButton
               key={item.id}
               item={item}
-              state={
-                placed
-                  ? 'correct'
-                  : mistakes >= 2 && item.id === nextID
-                    ? 'hint'
-                    : 'idle'
-              }
-              badge={placed ? String(position + 1) : undefined}
-              disabled={disabled || placed}
+              state={mistakes >= 2 && item.id === nextID ? 'hint' : 'idle'}
+              disabled={disabled}
               onTap={() => handleTap(item.id)}
             />
-          );
-        })}
+          ),
+        )}
       </div>
     </div>
   );

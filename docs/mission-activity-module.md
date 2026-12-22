@@ -6,7 +6,8 @@ Maps to the Assignment 1 report: classes `Mission` and `Activity` (2.1), the seq
 
 | Layer | File | Job |
 |---|---|---|
-| Screens | `features/missions/MissionsPage`, `MissionRun`, `MissionComplete` | Show missions, steps and the celebration |
+| Screens | `features/missions/MissionsPage`, `DayStrip`, `MissionRun`, `MissionComplete` | Show the day, the steps and the finish |
+| Look | `styles/day.css`, `components/DayScene`, `components/pictures` | The six lights, the landscape and the drawings |
 | Flow | `features/missions/useMissionRun` | Runs the sequence diagram |
 | Rules | `features/missions/missionSession` | Steps, points, resume. No screen or network code |
 | Service | `features/missions/missionService` | `viewMissions()`, `startMission()`, offline fallback |
@@ -33,11 +34,11 @@ The app also works before step 1; every step then shows as "I did this step!".
 
 ## Activity settings
 
-Stored in `activities.activity_type` and `activities.activity_config`. An item is `{ "id", "label", "picture" }`, where `picture` is an emoji or a drawing name from `components/Picture.tsx`.
+Stored in `activities.activity_type` and `activities.activity_config`. An item is `{ "id", "label", "picture" }`, where `picture` is a drawing name or emoji listed in `components/pictures`. Other emoji also work, but look different on each device.
 
 | Type | Settings |
 |---|---|
-| `self_check` | `{}` |
+| `self_check` | `{}` or `{ "picture" }` |
 | `tap_choice` | `{ "question", "choices": [item, ...], "correct": "item id" }` |
 | `sequence` | `{ "question", "items": [item, ...] }` in the correct order |
 | `match` | `{ "question", "pairs": [{ "left": item, "right": item }, ...] }` |
@@ -46,7 +47,7 @@ Stored in `activities.activity_type` and `activities.activity_config`. An item i
 
 | Attribute | Design decision | Evidence | Show it in the demo |
 |---|---|---|---|
-| Usability and accessibility | One task per screen, large picture buttons, gentle retry, hint after two mistakes, states shown in words as well as colour, reduced motion respected | Picture buttons are at least 130 x 148 px. Test: "a wrong tap is gentle and costs nothing" | Tap two wrong pictures and show the hint |
+| Usability and accessibility | One task per screen, large picture buttons, gentle retry, hint after two mistakes, states shown in words as well as colour, reduced motion respected | Text contrast on the sky and ground is at least 5.2:1 in all six lights (minimum required: 4.5:1). Every step fits a 1024 x 768 tablet without scrolling. Test: "a wrong tap is gentle and costs nothing" | Tap two wrong pictures and show the hint |
 | Extensibility | Each activity type is a self-contained folder listed in `activityRegistry.ts` | A new type needs one new folder and two lines in the registry | Open the registry and one type folder |
 | Offline resilience | Missions are saved on the device. Progress is queued on the device before it is sent | Tests: "offline steps wait in the queue", "no connection: uses the copy saved on the device" | Turn Wi-Fi off mid-mission, finish it, turn Wi-Fi on, show the teacher dashboard |
 | Performance | Answers are checked on the device. Nothing waits for the network | Tap to updated screen measured at 5 to 10 ms on a development Mac with the server delayed by 3 s (target: 100 ms). Test: "the celebration never waits for a network that hangs" | Set the network to Slow 3G in browser tools and play |
@@ -55,6 +56,21 @@ Stored in `activities.activity_type` and `activities.activity_config`. An item i
 Measure performance again on the real tablet before quoting a number for it.
 
 Run all tests with `npm test`.
+
+## Visual design
+
+The product is about the day, so the day is the design. Each mission has its own light, from dawn to night, and always keeps it, so a child can know a mission by its colour. The strip of missions works like the visual schedules used with autistic learners: what is now, what is done, and what comes next.
+
+| Rule | Reason |
+|---|---|
+| Flat shapes, one drawing style, no emoji | A picture must look the same on every device |
+| Andika typeface, stored in the app | Made for people learning to read, and it works offline |
+| Yellow always means "go", and it sits on the ground | The next action never moves |
+| One question on screen; the rest is spoken | Less to read |
+| The menu is hidden during a mission | Nothing to distract |
+| Nothing flashes, bounces or moves by itself | Movement can be distressing |
+
+A new mission needs no design work: give it a `picture` and its light comes from its id.
 
 ## Adding an activity type
 

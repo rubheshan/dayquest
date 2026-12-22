@@ -39,7 +39,7 @@ function MissionLoader({ missionID }: { missionID: number }) {
 
   if (mission === undefined) {
     return (
-      <div className="dq-page dq-page--narrow">
+      <div className="dq-page">
         <Card title="Starting your mission">
           <p className="dq-muted" role="status">
             Getting the steps ready...
@@ -51,11 +51,11 @@ function MissionLoader({ missionID }: { missionID: number }) {
 
   if (mission === null) {
     return (
-      <div className="dq-page dq-page--narrow">
+      <div className="dq-page">
         <Card title="We can't find this mission">
           <p className="dq-muted">It may have been removed. Please pick another one.</p>
           <div className="dq-row">
-            <Link to="/missions" className="dq-btn dq-btn--primary dq-btn--big">
+            <Link to="/missions" className="dq-go">
               See all missions
             </Link>
           </div>

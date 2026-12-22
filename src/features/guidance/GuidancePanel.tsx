@@ -1,4 +1,4 @@
-import { Button } from '../../components';
+import { Icon } from '../../components';
 import type { Guidance } from '../../types';
 import { provideGuidance } from './guidanceService';
 
@@ -6,22 +6,15 @@ interface GuidancePanelProps {
   guidance: Guidance;
 }
 
+/** One large button to hear the step. The words beside it are what it says. */
 export function GuidancePanel({ guidance }: GuidancePanelProps) {
   return (
     <div className="dq-guidance">
-      <div className="dq-guidance__visual" role="img" aria-label={guidance.visualInstruction}>
-        <span className="dq-guidance__placeholder-label">Visual Guide</span>
-        <p>{guidance.visualInstruction}</p>
-      </div>
-
-      <div className="dq-guidance__audio">
-        <p className="dq-guidance__caption">
-          <strong>Audio Guide:</strong> "{guidance.audioInstruction}"
-        </p>
-        <Button variant="secondary" onClick={() => provideGuidance(guidance)}>
-          Listen to Guide
-        </Button>
-      </div>
+      <button type="button" aria-label="Listen" onClick={() => provideGuidance(guidance)}>
+        <Icon name="speaker" />
+      </button>
+      <p>{guidance.audioInstruction}</p>
+      <p className="dq-sr">Picture: {guidance.visualInstruction}</p>
     </div>
   );
 }
