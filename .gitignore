@@ -23,3 +23,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Drawing tools (see art/README.md)
+art/.venv
+__pycache__

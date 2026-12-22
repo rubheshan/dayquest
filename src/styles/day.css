@@ -1,71 +1,102 @@
 /*
- * The day. Each light sets the whole page: sky, two hills, sun, and the ink
- * that reads on that sky. White text on every --ground is at least 4.5:1.
+ * The day, in crayon. Each light sets the whole page: paper-pale sky, the wax
+ * scribbled over it, the hills, the sun and the colour of the words.
+ * The drawings come from /art. "scribble" and "grain" repeat without a seam and
+ * are used as stencils, so one file colours every sky.
  */
 [data-light='dawn'],
 .dq-shell:has(> .dq-main > [data-light='dawn']) {
-  --sky: #f8cdb2;
-  --far: #eba287;
-  --ground: #b0503a;
-  --sun: #fff1c9;
-  --sun-x: 24%;
-  --sun-y: 46%;
+  --sky: #ffe3d5;
+  --wax: #ffcdb8;
+  --ground: #ffa593;
+  --ink: #4a312b;
+  --sun-x: 16%;
+  --sun-y: 15%;
+  --land: url(../assets/art/land-dawn.webp);
+  --hill: url(../assets/art/hill-dawn.webp);
+  --town: url(../assets/art/town-dawn.webp);
 }
 
 [data-light='morning'],
 .dq-shell:has(> .dq-main > [data-light='morning']) {
-  --sky: #bfe1e4;
-  --far: #86c0bc;
-  --ground: #2a7364;
-  --sun: #ffd25a;
+  --sky: #d9f3f2;
+  --wax: #b4e4e5;
+  --ground: #8dd6b8;
+  --ink: #4a312b;
   --sun-x: 34%;
-  --sun-y: 26%;
+  --sun-y: 24%;
+  --land: url(../assets/art/land-morning.webp);
+  --hill: url(../assets/art/hill-morning.webp);
+  --town: url(../assets/art/town-morning.webp);
 }
 
 [data-light='noon'],
 .dq-shell:has(> .dq-main > [data-light='noon']) {
-  --sky: #93cde7;
-  --far: #7fb96c;
-  --ground: #38733a;
-  --sun: #ffd94f;
-  --sun-x: 48%;
-  --sun-y: 14%;
+  --sky: #d0ecfc;
+  --wax: #a6d9f6;
+  --ground: #9dd57c;
+  --ink: #4a312b;
+  --sun-x: 50%;
+  --sun-y: 15%;
+  --land: url(../assets/art/land-noon.webp);
+  --hill: url(../assets/art/hill-noon.webp);
+  --town: url(../assets/art/town-noon.webp);
 }
 
 [data-light='afternoon'],
 .dq-shell:has(> .dq-main > [data-light='afternoon']) {
-  --sky: #fbd97f;
-  --far: #e9a83f;
-  --ground: #9c5416;
-  --sun: #fff6d0;
-  --sun-x: 60%;
-  --sun-y: 22%;
+  --sky: #fff2c4;
+  --wax: #ffe294;
+  --ground: #fbbe66;
+  --ink: #4a312b;
+  --sun-x: 62%;
+  --sun-y: 18%;
+  --land: url(../assets/art/land-afternoon.webp);
+  --hill: url(../assets/art/hill-afternoon.webp);
+  --town: url(../assets/art/town-afternoon.webp);
 }
 
 [data-light='dusk'],
 .dq-shell:has(> .dq-main > [data-light='dusk']) {
-  --sky: #b3afe0;
-  --far: #7f7abf;
-  --ground: #45428a;
-  --sun: #ff9a62;
-  --sun-x: 70%;
-  --sun-y: 44%;
+  --sky: #e6dcfb;
+  --wax: #d0c0f3;
+  --ground: #bca6ed;
+  --ink: #4a312b;
+  --sun-x: 74%;
+  --sun-y: 30%;
+  --land: url(../assets/art/land-dusk.webp);
+  --hill: url(../assets/art/hill-dusk.webp);
+  --town: url(../assets/art/town-dusk.webp);
 }
 
 [data-light='night'],
 .dq-shell:has(> .dq-main > [data-light='night']) {
-  --sky: #2a3468;
-  --far: #3a4585;
-  --ground: #141a3c;
-  --sun: #fdebb0;
-  --ink: #ffffff;
-  --sun-x: 74%;
-  --sun-y: 18%;
+  --sky: #3a4787;
+  --wax: #2d3a74;
+  --ground: #435290;
+  --ink: #fff6e2;
+  --sun-x: 80%;
+  --sun-y: 17%;
+  --land: url(../assets/art/land-night.webp);
+  --hill: url(../assets/art/hill-night.webp);
+  --town: url(../assets/art/town-night.webp);
 }
 
 .dq-full {
+  position: relative;
   color: var(--ink);
-  background: var(--sky);
+}
+
+/* Wax scribbled over a colour. Used by skies and small panels. */
+.dq-shell:has(> .dq-main > [data-light])::before,
+.dq-hour__scene::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--wax);
+  opacity: 0.75;
+  mask: url(../assets/art/scribble.webp) 0 0 / 34rem;
 }
 
 /* Landscape ------------------------------------------------------------- */
@@ -73,34 +104,47 @@
   position: absolute;
   inset: calc(var(--header) * -1) 0 0; /* The sky continues behind the header. */
   overflow: hidden;
-  background: var(--sky);
+  --land-width: max(100vw, 75rem);
 }
 
 .dq-scene__land {
   position: absolute;
-  inset: auto 0 -1px;
-  width: 100%;
-  height: 41%;
+  inset: auto 0 -1.75rem;
+  height: calc(var(--land-width) * 0.3067);
+  background: var(--land) 60% 100% / var(--land-width) auto no-repeat;
 }
 
-.dq-scene__far {
-  fill: var(--far);
+/* Matches town() in art/world.py: the same drawing units as the hills. */
+.dq-scene__town {
+  --unit: calc(var(--land-width) / 450);
+  position: absolute;
+  left: calc((100vw - var(--land-width)) * 0.6 + var(--unit) * 200);
+  bottom: calc(var(--unit) * 66 - 1.75rem);
+  width: calc(var(--unit) * 100);
+  height: calc(var(--unit) * 74);
+  background: var(--town) center / 100% 100%;
 }
 
-.dq-scene__ground {
-  fill: var(--ground);
+/* Clouds by day, stars by night. Placed to leave the title alone. */
+.dq-scene__air {
+  position: absolute;
+  inset: 0;
+  background:
+    url(../assets/art/cloud-a.webp) 97% 17% / 8rem auto no-repeat,
+    url(../assets/art/cloud-b.webp) 41% 15% / 6.5rem auto no-repeat;
+}
+
+[data-light='night'] .dq-scene__air {
+  background: url(../assets/art/stars.webp) 100% 14% / 46rem auto no-repeat;
 }
 
 .dq-scene__sun {
   position: absolute;
-  /* Measured inside the right half, where the objects stand. */
-  left: calc(62% + var(--sun-x) * 0.24);
-  top: calc(var(--sun-y) + var(--header) * 0.8);
-  width: min(38vw, 62vh);
-  aspect-ratio: 1;
-  translate: -50% -14%;
-  border-radius: 50%;
-  background: var(--sun);
+  /* Between the title and the objects, so its face is never hidden. */
+  left: 57%;
+  top: calc(var(--sun-y) + 2%);
+  width: min(19vw, 31vh);
+  translate: -50% 0;
 }
 
 .dq-scene__objects {
@@ -118,7 +162,14 @@
 
 .dq-picture {
   display: block;
-  overflow: visible;
+  width: 100%;
+  scale: 1.1667; /* Drawings have spare room for wax outside the lines. */
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.dq-emoji {
+  display: block;
 }
 
 /* Today ----------------------------------------------------------------- */
@@ -152,21 +203,31 @@
 
 .dq-day__words h1 {
   font-size: 1.25rem;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .dq-day__words h2,
 .dq-day--done h1 {
-  margin: 0.14em 0 0.22em;
+  margin: 0.08em 0 0.06em;
   font-size: clamp(3rem, 7.4vw, 6.5rem);
   font-weight: 700;
-  line-height: 0.98;
-  letter-spacing: -0.025em;
+  line-height: 1.02;
   text-wrap: balance;
 }
 
+/* Lettering with the small gaps wax leaves. Only on large words. */
+.dq-day__words h2,
+.dq-day--done h1,
+.dq-enter h1,
+.dq-step__words h2,
+.dq-points,
+.dq-page h1 {
+  padding-bottom: 0.16em; /* Keeps the tails of letters inside the stencil. */
+  mask: url(../assets/art/grain.webp) 0 0 / 15rem;
+}
+
 .dq-day__words p {
-  max-width: 24em;
+  max-width: 17em;
   font-size: 1.25rem;
 }
 
@@ -177,7 +238,7 @@
   gap: 1rem 1.5rem;
   margin-top: auto; /* Always on the ground, however long the title is. */
   padding-top: 1.5rem;
-  color: #ffffff;
+  font-weight: 700;
   line-height: 1.35;
 }
 
@@ -185,78 +246,89 @@
   display: grid;
 }
 
-/* All missions: one unbroken landscape, dawn on the left, night on the right */
+/* All missions: a row of small drawings, dawn on the left, night on the right */
 .dq-strip {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9.375rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
+  gap: 2px;
   margin: 0;
-  padding: 0;
+  padding: 8px;
   list-style: none;
-  background: var(--ground);
+  background: var(--paper) url(../assets/art/paper.webp) 0 0 / 15rem;
 }
 
 .dq-hour {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
   width: 100%;
-  height: 13.25rem;
-  padding: 0 10px 1rem;
-  overflow: hidden;
+  height: 12.75rem;
+  padding: 0 10px 0.75rem;
   border: 0;
-  background: var(--sky);
-  color: #ffffff;
+  background: none;
+  color: var(--ink);
   font: inherit;
   cursor: pointer;
   touch-action: manipulation;
 }
 
-.dq-hour__land {
+.dq-hour__scene {
   position: absolute;
-  inset: auto 0 -1px;
-  width: 100%;
-  height: 58%;
+  z-index: -1;
+  inset: 0;
+  isolation: isolate;
+  background: var(--sky);
+  mask: url(../assets/art/panel.webp) 0 0 / 100% 100%;
 }
 
-.dq-hour__sun {
+.dq-hour__scene::before {
+  z-index: -2;
+  mask-size: 20rem;
+}
+
+.dq-hour__scene::after {
+  content: '';
   position: absolute;
-  left: var(--sun-x);
-  top: calc(var(--sun-y) * 0.9 + 4px);
-  width: 2.875rem;
-  aspect-ratio: 1;
+  inset: 0;
+  background: var(--hill) 50% 100% / 101% 7rem no-repeat;
+}
+
+.dq-hour__scene .dq-picture {
+  position: absolute;
+  z-index: -1;
+  left: calc(12% + var(--sun-x) * 0.8);
+  top: calc(var(--sun-y) * 0.7);
+  width: 3.75rem;
   translate: -50% 0;
-  border-radius: 50%;
-  background: var(--sun);
 }
 
-.dq-hour .dq-picture {
-  position: relative;
-  width: 5.75rem;
-  transition: translate 0.2s ease;
+.dq-hour > .dq-picture {
+  width: 5.5rem;
 }
 
 .dq-hour__name {
   position: relative;
-  z-index: 1;
   min-height: 2.5em;
   display: flex;
   align-items: center;
-  margin-top: 10px;
-  font-size: 1.125rem;
+  margin-top: 12px;
+  font-size: 1.0625rem;
   font-weight: 700;
   line-height: 1.2;
 }
 
 .dq-hour__state {
   position: absolute;
-  top: 0;
-  left: 0;
-  padding: 5px 12px 6px;
-  background: #ffffff;
-  color: var(--navy);
+  top: 6px;
+  left: 6px;
+  padding: 3px 12px 5px;
+  background: #fffdf6;
+  mask: url(../assets/art/panel.webp) 0 0 / 100% 100%;
+  color: var(--cocoa);
   font-size: 0.9375rem;
   font-weight: 700;
 }
@@ -267,22 +339,18 @@
   right: 12px;
 }
 
-/* Selected: its name turns to paper, like a bookmark in the landscape. */
-.dq-hour[aria-pressed='true'] .dq-hour__name {
-  color: var(--navy);
-}
-
-.dq-hour[aria-pressed='true']::before {
+/* Selected: someone has gone round it in yellow crayon. */
+.dq-hour[aria-pressed='true']::after {
   content: '';
   position: absolute;
-  z-index: 1;
-  inset: auto 0 0;
-  height: calc(2.5em * 1.125 + 1.625rem);
-  background: #ffffff;
+  inset: -7px;
+  border: 1.5rem solid transparent;
+  border-image: url(../assets/art/frame-sun.webp) 90 / 1.5rem stretch;
+  pointer-events: none;
 }
 
-.dq-hour[aria-pressed='true'] .dq-picture {
-  translate: 0 -8px;
+.dq-hour[aria-pressed='true'] {
+  z-index: 1;
 }
 
 .dq-hour:focus-visible {
@@ -294,11 +362,10 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 2.25rem;
+  width: 2.375rem;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--yellow);
-  color: var(--navy);
+  background: url(../assets/art/spot-sun.webp) center / 109%;
+  color: var(--cocoa);
 }
 
 .dq-stamp .dq-icon {
@@ -328,7 +395,7 @@
 
 .dq-play__top h1 {
   font-size: 1.25rem;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .dq-play__exit {
@@ -353,33 +420,31 @@
 .dq-path::before {
   content: '';
   position: absolute;
-  inset: calc(50% - 1.5px) 10px auto;
-  height: 3px;
+  inset: calc(50% - 5px) 1rem auto;
+  height: 10px;
   background: var(--ink);
+  mask: url(../assets/art/stroke.webp) center / 100% 100%;
 }
 
 .dq-path li {
   position: relative;
   display: grid;
   place-items: center;
-  width: 2.75rem;
+  width: 2.875rem;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--sky);
-  box-shadow: inset 0 0 0 3px var(--ink);
+  background: url(../assets/art/spot-paper.webp) center / 109%;
+  color: var(--cocoa);
   font-size: 1.125rem;
   font-weight: 700;
 }
 
 .dq-path .is-done {
-  background: var(--ink);
-  color: var(--sky);
+  background-image: url(../assets/art/spot-green.webp);
 }
 
 .dq-path .is-now {
-  background: var(--yellow);
-  color: var(--navy);
-  scale: 1.22;
+  background-image: url(../assets/art/spot-sun.webp);
+  scale: 1.24;
 }
 
 .dq-path .dq-icon {
@@ -407,8 +472,7 @@
 
 .dq-step__words h2 {
   font-size: clamp(2.25rem, 4.6vw, 4rem);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  line-height: 1.1;
   text-wrap: balance;
   outline: none; /* Focused by code to announce it, not by the child. */
 }
@@ -424,12 +488,11 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 4.75rem;
+  width: 5rem;
   aspect-ratio: 1;
   border: 0;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--sky);
+  background: url(../assets/art/spot-blue.webp) center / 109%;
+  color: var(--cocoa);
   cursor: pointer;
 }
 
@@ -444,6 +507,7 @@
 
 /* The ground is always where the answer and the next step appear. */
 .dq-ground {
+  --land-width: max(100vw, 75rem);
   grid-row: 4;
   position: relative;
   display: flex;
@@ -452,15 +516,12 @@
   gap: 1.25rem;
   min-height: 7.25rem;
   padding: 1rem var(--edge);
-  background: var(--ground);
-  color: #ffffff;
 }
 
 .dq-ground__hills {
   position: absolute;
-  inset: auto 0 calc(100% - 1.625rem);
-  width: 100%;
-  height: 6.25rem;
+  inset: calc(var(--land-width) * -0.162) 0 0;
+  background: var(--land) 60% 0 / var(--land-width) auto no-repeat;
   pointer-events: none;
 }
 
@@ -500,11 +561,12 @@
   justify-content: space-between;
   gap: 12px;
   min-width: 0;
-  padding: 1.375rem 12px 1rem;
-  border: 0;
-  border-radius: 6px;
-  background: #ffffff;
-  color: var(--navy);
+  padding: 0.5rem 0 0.125rem;
+  border: 1rem solid transparent;
+  border-image: url(../assets/art/frame-paper.webp) 56 fill / 1rem stretch;
+  /* Solid paper under the drawing, so its nine pieces never show a seam. */
+  background: linear-gradient(#fffdf7 0 0) center / calc(100% - 1.6rem) calc(100% - 1.6rem) no-repeat border-box;
+  color: var(--cocoa);
   font: inherit;
   cursor: pointer;
   touch-action: manipulation; /* No double-tap zoom, so taps respond at once. */
@@ -520,7 +582,7 @@
 }
 
 .dq-choices[data-count='4'] .dq-tile {
-  padding-top: 0.875rem;
+  padding-top: 0;
 }
 
 .dq-tile__label {
@@ -530,34 +592,42 @@
   text-align: center;
 }
 
-.dq-tile:active:not(:disabled) {
-  background: #fff4d2;
+.dq-tile:active:not(:disabled),
+.dq-hour:active {
+  translate: 0 2px;
 }
 
 .dq-tile:disabled {
   cursor: default;
 }
 
-.dq-tile--tried {
-  background: color-mix(in srgb, #ffffff 38%, var(--sky));
-}
-
 .dq-tile--tried > * {
-  opacity: 0.42;
+  opacity: 0.35;
 }
 
-.dq-tile--picked,
-.dq-tile--hint {
-  box-shadow: 0 0 0 7px var(--yellow);
+.dq-tile--tried {
+  opacity: 0.8;
+}
+
+.dq-tile--picked::before,
+.dq-tile--hint::before {
+  content: '';
+  position: absolute;
+  inset: -1.5rem;
+  border: 1.5rem solid transparent;
+  border-image: url(../assets/art/frame-sun.webp) 90 / 1.5rem stretch;
+  pointer-events: none;
 }
 
 .dq-tile__hint {
   position: absolute;
-  bottom: calc(100% + 2px);
+  z-index: 1;
+  bottom: calc(100% + 0.75rem);
   left: 50%;
   translate: -50% 0;
-  padding: 3px 0.875rem 5px;
+  padding: 3px 1rem 6px;
   background: var(--yellow);
+  mask: url(../assets/art/panel.webp) 0 0 / 100% 100%;
   font-size: 1.0625rem;
   font-weight: 700;
   white-space: nowrap;
@@ -565,9 +635,9 @@
 
 .dq-tile .dq-stamp {
   position: absolute;
-  top: -12px;
-  right: -8px;
-  width: 2.75rem;
+  top: -1.5rem;
+  right: -1.25rem;
+  width: 3rem;
 }
 
 /* Put in order */
@@ -594,18 +664,20 @@
   justify-content: space-between;
   gap: 8px;
   height: min(27vh, 13.125rem);
-  padding: 1.125rem 10px 12px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--far) 55%, var(--sky));
+  padding: 0.25rem 0 0;
+  border: 1rem solid transparent;
+  border-image: url(../assets/art/frame-dash.webp) 56 / 1rem stretch;
 }
 
 .dq-places .is-next {
-  box-shadow: inset 0 0 0 4px var(--ink);
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, #fffdf6 60%, transparent) padding-box;
 }
 
 .dq-places .is-filled {
-  background: #ffffff;
-  color: var(--navy);
+  border-image: url(../assets/art/frame-paper.webp) 56 fill / 1rem stretch;
+  background: linear-gradient(#fffdf7 0 0) center / calc(100% - 1.6rem) calc(100% - 1.6rem) no-repeat border-box;
+  color: var(--cocoa);
 }
 
 .dq-places__number {
@@ -617,24 +689,26 @@
 
 .dq-places .is-filled .dq-places__number {
   position: absolute;
-  top: -10px;
-  left: -8px;
+  z-index: 1;
+  top: -1.375rem;
+  left: -1.25rem;
   display: grid;
   place-items: center;
-  width: 2.75rem;
+  width: 3rem;
   aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--yellow);
+  background: url(../assets/art/spot-sun.webp) center / 109%;
   font-size: 1.375rem;
 }
 
 .dq-places .dq-picture {
   flex: 1;
   min-height: 0;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .dq-sequence .dq-tile {
-  padding-top: 0.875rem;
+  padding-top: 0;
 }
 
 .dq-sequence .dq-tile .dq-picture {
@@ -648,6 +722,8 @@
 }
 
 .dq-match__side {
+  position: relative;
+  z-index: 1; /* Ticks sit on top of the line. */
   display: grid;
   grid-template-rows: repeat(var(--rows), 1fr);
 }
@@ -656,8 +732,8 @@
   flex-direction: row;
   justify-content: flex-start;
   gap: 1.125rem;
-  margin: 9px 0;
-  padding: 0.875rem 1.125rem;
+  margin: 7px 0;
+  padding: 0 0.25rem;
 }
 
 .dq-match .dq-tile .dq-picture {
@@ -670,26 +746,34 @@
 }
 
 .dq-match .dq-tile .dq-stamp {
-  top: calc(50% - 1.125rem);
-  right: -1.6875rem;
-  width: 2.25rem;
+  top: calc(50% - 1.25rem);
+  right: -2.375rem;
+  width: 2.5rem;
 }
 
 .dq-match__side:last-child .dq-tile .dq-stamp {
   right: auto;
-  left: -1.6875rem;
+  left: -2.375rem;
 }
 
 .dq-match__lines {
   width: 100%;
   height: 100%;
+  overflow: visible;
+  mask: url(../assets/art/grain.webp) 0 0 / 11rem;
 }
 
 .dq-match__lines path {
   fill: none;
   stroke: var(--yellow);
   stroke-width: 9;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+}
+
+.dq-match__lines .dq-match__edge {
+  stroke: var(--cocoa);
+  stroke-width: 15;
 }
 
 /* Do it for real */
@@ -700,10 +784,7 @@
 }
 
 .dq-selfcheck .dq-picture {
-  width: min(100%, 40vh);
-  padding: 4vh;
-  border-radius: 50%;
-  background: var(--sun);
+  width: min(80%, 38vh);
 }
 
 .dq-selfcheck .dq-go {
@@ -716,14 +797,21 @@
 }
 
 .dq-day--done .dq-scene__sun {
-  left: 71%;
-  top: 14%;
-  width: min(52vw, 84vh);
+  left: 70%;
+  top: 15%;
+  width: min(34vw, 50vh);
   translate: -50% 0;
 }
 
+/* Smaller here: the sun is the one celebrating. */
+.dq-day--done .dq-scene__objects {
+  right: 12%;
+  bottom: 6%;
+  height: 40%;
+}
+
 .dq-day--done h1 {
-  font-size: clamp(3rem, 6.6vw, 6rem);
+  font-size: clamp(3rem, 6.2vw, 5.75rem);
   outline: none;
 }
 
@@ -739,9 +827,9 @@
 
 .dq-badges {
   position: relative;
-  padding: 1.25rem var(--edge) 1.75rem;
-  background: var(--ground);
-  color: #ffffff;
+  padding: 0.75rem var(--edge) 1rem;
+  background: var(--paper) url(../assets/art/paper.webp) 0 0 / 15rem;
+  color: var(--cocoa);
 }
 
 .dq-badges ul {
@@ -761,37 +849,33 @@
   font-weight: 700;
 }
 
-/* A star on night blue: only ever used for a badge. */
-.dq-medal {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 3.75rem;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: var(--ground, var(--navy));
+.dq-badges .dq-picture {
+  width: 4.5rem;
 }
 
-.dq-badges .dq-medal {
-  background: var(--navy);
-}
-
-.dq-medal .dq-picture {
-  width: 66%;
-  translate: 0 -2%;
-}
-
-/* Paper rays, cut once and held still. Nothing flashes. */
+/* Wax beams, drawn once and held still. Nothing flashes. */
 .dq-day--done .dq-scene__sun::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: -120%;
-  background: repeating-conic-gradient(
-    from 6deg,
-    color-mix(in srgb, var(--sun) 34%, transparent) 0 9deg,
-    transparent 9deg 22.5deg
-  );
+  inset: -110%;
+  background: #ffcf5c;
+  opacity: 0.42;
+  mask: url(../assets/art/rays.webp) center / 100% 100%;
+}
+
+.dq-day__confetti {
+  position: absolute;
+  inset: calc(var(--header) * -1) 0 26% 46%;
+  background: url(../assets/art/confetti.webp) center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* Narrow windows: the title needs the town's place. */
+@media (min-width: 861px) and (max-width: 1000px) {
+  .dq-scene__town {
+    display: none;
+  }
 }
 
 /* Upright tablets -------------------------------------------------------- */
@@ -841,8 +925,20 @@
     top: -14rem; /* The menu can take two rows here. */
   }
 
-  .dq-scene__land {
-    height: 32%;
+  .dq-scene__air {
+    background-position: 88% 47%, 200% 0;
+  }
+
+  [data-light='night'] .dq-scene__air {
+    background-position: 100% 45%;
+  }
+
+  .dq-day__confetti {
+    inset: 34% 0 30%;
+  }
+
+  .dq-ground {
+    --land-width: 60rem;
   }
 
   /* The things stand to the right of Start, as they do on a wide screen. */
@@ -855,8 +951,22 @@
     translate: -50% 0;
   }
 
+  .dq-scene__sun {
+    left: 57%;
+    bottom: 17rem;
+    width: min(15vw, 11vh);
+  }
+
   .dq-day--done .dq-scene__sun {
-    width: min(72vw, 42vh);
+    bottom: 31%;
+    width: min(52vw, 30vh);
+  }
+
+  .dq-day--done .dq-scene__objects {
+    right: 6%;
+    bottom: 4%;
+    height: auto;
+    width: min(44vw, 25vh);
   }
 
   .dq-scene__objects {
@@ -872,11 +982,15 @@
   }
 
   .dq-hour {
-    height: 10.375rem;
+    height: 10.25rem;
   }
 
-  .dq-hour .dq-picture {
-    width: 4.75rem;
+  .dq-hour > .dq-picture {
+    width: 4.5rem;
+  }
+
+  .dq-hour__scene::after {
+    background-size: 101% 5.75rem;
   }
 
   .dq-step {
@@ -908,11 +1022,30 @@
   }
 
   .dq-day--done .dq-scene__sun {
-    bottom: 20%;
+    left: 66%;
+    top: auto;
+    bottom: 31%;
+    width: min(44vw, 22vh);
   }
 
   .dq-day__now {
     min-height: 30rem;
+  }
+
+  /* No room for a cloud here, and the sun sits above the title, on the right. */
+  .dq-scene__air {
+    background-image: none;
+  }
+
+  .dq-scene__sun {
+    left: 88%;
+    top: 11.75rem;
+    bottom: auto;
+    width: 4.5rem;
+  }
+
+  .dq-hour__scene::after {
+    background-size: 101% 5rem;
   }
 
   .dq-day__words .dq-go {
@@ -925,12 +1058,12 @@
     padding: 0 4px 8px;
   }
 
-  .dq-hour .dq-picture {
-    width: 3.875rem;
+  .dq-hour > .dq-picture {
+    width: 3.625rem;
   }
 
-  .dq-hour[aria-pressed='true']::before {
-    height: calc(2.5em + 0.875rem);
+  .dq-hour__scene .dq-picture {
+    width: 2.75rem;
   }
 
   .dq-hour .dq-stamp {
@@ -973,12 +1106,12 @@
 
   /* Low hills, so they never cover an answer. */
   .dq-ground {
+    --land-width: 42rem;
     min-height: 5.25rem;
   }
 
-  .dq-ground__hills {
-    height: 2.5rem;
-    inset: auto 0 calc(100% - 8px);
+  .dq-scene {
+    --land-width: 60rem;
   }
 
   .dq-choices[data-count='4'] .dq-picture {
@@ -999,7 +1132,8 @@
   }
 
   .dq-tile {
-    padding: 0.875rem 6px 12px;
+    padding: 0;
+    border-width: 0.75rem;
   }
 
   .dq-tile__label,
@@ -1010,7 +1144,7 @@
   .dq-match .dq-tile {
     flex-direction: column;
     gap: 6px;
-    padding: 12px 6px;
+    padding: 0;
   }
 
   .dq-match .dq-tile .dq-picture {
@@ -1047,11 +1181,25 @@
   padding: 2vh 0 2.5rem;
 }
 
+/* The child is taller than the usual objects, so the sun moves over. */
+.dq-enter .dq-scene__sun {
+  left: 90%;
+  top: 9%;
+  width: min(15vw, 24vh);
+}
+
+.dq-enter .dq-scene__town {
+  display: none;
+}
+
+.dq-enter .dq-scene__air {
+  background-position: 66% 13%, 200% 0;
+}
+
 .dq-enter h1 {
   width: 128%;
   font-size: clamp(2.5rem, 5vw, 4.25rem);
-  line-height: 1;
-  letter-spacing: -0.025em;
+  line-height: 1.06;
   text-wrap: balance;
 }
 
@@ -1078,5 +1226,12 @@
 
   .dq-enter h1 {
     width: auto;
+  }
+
+  .dq-enter .dq-scene__sun {
+    left: 82%;
+    top: auto;
+    bottom: 38vh;
+    width: min(20vw, 13vh);
   }
 }

@@ -24,11 +24,9 @@ export function DayStrip({ missions, selectedID, statusOf, onSelect }: DayStripP
               aria-pressed={mission.missionID === selectedID}
               onClick={() => onSelect(mission.missionID)}
             >
-              <span className="dq-hour__sun" />
-              <svg className="dq-hour__land" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                <path className="dq-scene__far" d="M0 30C30 6 70 54 100 30v60H0z" />
-                <path className="dq-scene__ground" d="M0 52c30-12 70 12 100 0v48H0z" />
-              </svg>
+              <span className="dq-hour__scene" aria-hidden="true">
+                <Picture name={`sun-${getDayLight(mission.missionID)}`} />
+              </span>
               <Picture name={mission.picture ?? 'star'} />
               <span className="dq-hour__name">{mission.title}</span>
               {status === 'completed' && (

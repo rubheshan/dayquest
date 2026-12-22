@@ -69,7 +69,14 @@ export function MatchView({
         {matched.map(([leftID, rightID]) => {
           const from = config.pairs.findIndex(({ left }) => left.id === leftID) * 100 + 50;
           const to = rightItems.findIndex((item) => item.id === rightID) * 100 + 50;
-          return <path key={leftID} d={`M0 ${from}C50 ${from} 50 ${to} 100 ${to}`} />;
+          // The middle sags a little, as a line drawn by hand does.
+          const line = `M0 ${from}C46 ${from + 7} 40 ${to - 9} 100 ${to}`;
+          return (
+            <g key={leftID}>
+              <path className="dq-match__edge" d={line} />
+              <path d={line} />
+            </g>
+          );
         })}
       </svg>
 

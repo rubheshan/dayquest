@@ -8,7 +8,7 @@ import type { Activity, Mission } from '../types';
  * 2. Source for supabase/seed_missions.sql. After editing this file, run
  *    `npm run seed:missions` to update that SQL.
  *
- * `picture` is a drawing name or emoji listed in components/pictures.
+ * `picture` is a drawing name or emoji listed in components/art.ts.
  */
 
 type Step = Pick<Activity, 'taskName' | 'instructions' | 'guidance'> &
