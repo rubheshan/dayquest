@@ -17,7 +17,7 @@ const mission = (missionID: number, learningLevel = 'Beginner'): Mission => ({
 function fakeRepository(overrides: Partial<MissionRepository> = {}): MissionRepository {
   return {
     getActiveMissions: vi.fn(async () => [mission(1), mission(2, 'Intermediate')]),
-    getLearningLevel: vi.fn(async () => 'Intermediate'),
+    getLearningLevel: vi.fn(async () => 'intermediate'), // As the database spells it.
     ...overrides,
   };
 }

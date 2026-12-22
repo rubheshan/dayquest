@@ -61,6 +61,10 @@ function firstOrNull<T>(value: T | T[] | null | undefined): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
+function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function mapActivityRow(row: ActivityRow): Activity {
   const guidance = firstOrNull(row.guidance);
   const reward = firstOrNull(row.rewards);
@@ -92,7 +96,7 @@ export function mapMissionRow(row: MissionRow): Mission {
     missionID: row.id,
     title: row.title,
     description: row.description,
-    learningLevel: row.learning_level ?? 'Beginner',
+    learningLevel: capitalise(row.learning_level || 'beginner'),
     picture: row.picture ?? null,
     activities: [...(row.activities ?? [])]
       .sort((a, b) => a.step_order - b.step_order)

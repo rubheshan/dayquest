@@ -12,7 +12,7 @@ import { getMissionStatus } from '../src/features/missions/missionStatus';
 import { MISSIONS } from '../src/data';
 import type { MissionProgress } from '../src/types';
 
-const mission = MISSIONS[0]; // 3 steps
+const mission = MISSIONS[2]; // 3 steps, 10 points each
 
 beforeEach(() => localStorage.clear());
 

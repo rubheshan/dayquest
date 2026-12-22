@@ -9,7 +9,9 @@ const levelCacheKey = (studentID: string) => `learning_level:${studentID}`;
 /** Missions at the child's level come first. Nothing is hidden or locked. */
 export function sortForLevel(missions: Mission[], level: string | null): Mission[] {
   if (!level) return missions;
-  const rank = (mission: Mission) => (mission.learningLevel === level ? 0 : 1);
+  // The database writes levels in lowercase, the screens show them capitalised.
+  const isSameLevel = (other: string) => other.toLowerCase() === level.toLowerCase();
+  const rank = (mission: Mission) => (isSameLevel(mission.learningLevel) ? 0 : 1);
   return [...missions].sort((a, b) => rank(a) - rank(b)); // Keeps order within a rank.
 }
 

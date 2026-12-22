@@ -12,7 +12,9 @@ import type { Activity, Mission } from '../types';
  */
 
 type Step = Pick<Activity, 'taskName' | 'instructions' | 'guidance'> &
-  Partial<Pick<Activity, 'activityType' | 'activityConfig'>>;
+  Partial<Pick<Activity, 'activityType' | 'activityConfig'>> & {
+    reward?: { points: number; badge: string };
+  };
 
 interface MissionDefinition
   extends Pick<Mission, 'title' | 'description' | 'learningLevel'> {
@@ -53,6 +55,25 @@ const DEFINITIONS: MissionDefinition[] = [
           ],
           correct: 'toothbrush',
         },
+        reward: { points: 10, badge: 'Ready to Brush' },
+      },
+      {
+        taskName: 'Brush gently in circles',
+        instructions: 'Brush the front, left, and right teeth slowly.',
+        guidance: {
+          visualInstruction: 'Gentle circular brushing motion on teeth',
+          audioInstruction: 'Brush your teeth gently in small circles.',
+        },
+        reward: { points: 10, badge: 'Circle Brusher' },
+      },
+      {
+        taskName: 'Rinse with water',
+        instructions: 'Rinse your mouth and put the toothbrush back neatly.',
+        guidance: {
+          visualInstruction: 'Cup of water and clean sink',
+          audioInstruction: 'Rinse your mouth with water and put your toothbrush away.',
+        },
+        reward: { points: 15, badge: 'Sparkle Smile' },
       },
       {
         taskName: 'Put the steps in order',
@@ -69,14 +90,6 @@ const DEFINITIONS: MissionDefinition[] = [
             item('brush', 'Brush your teeth', '🦷'),
             item('rinse', 'Rinse with water', 'cup'),
           ],
-        },
-      },
-      {
-        taskName: 'Now brush your teeth',
-        instructions: 'Brush the front, left and right teeth slowly. Then rinse.',
-        guidance: {
-          visualInstruction: 'Gentle circular brushing motion on teeth',
-          audioInstruction: 'Brush your teeth gently in small circles. Then rinse your mouth.',
         },
       },
     ],
@@ -105,6 +118,16 @@ const DEFINITIONS: MissionDefinition[] = [
           ],
           correct: 'soap',
         },
+        reward: { points: 10, badge: 'Bubble Starter' },
+      },
+      {
+        taskName: 'Scrub and rinse clean',
+        instructions: 'Rub palms and fingers, then rinse and dry with a towel.',
+        guidance: {
+          visualInstruction: 'Bubbly hands rinsed and dried with a towel',
+          audioInstruction: 'Rub your hands together, rinse with water, and dry them.',
+        },
+        reward: { points: 15, badge: 'Clean Hands Hero' },
       },
       {
         taskName: 'Put the steps in order',
@@ -121,14 +144,6 @@ const DEFINITIONS: MissionDefinition[] = [
             item('rub', 'Rub with soap', 'soap'),
             item('dry', 'Dry your hands', 'towel'),
           ],
-        },
-      },
-      {
-        taskName: 'Now wash your hands',
-        instructions: 'Rub your palms and fingers, then rinse and dry with a towel.',
-        guidance: {
-          visualInstruction: 'Bubbly hands rinsed and dried with a towel',
-          audioInstruction: 'Rub your hands together, rinse with water, and dry them.',
         },
       },
     ],
@@ -365,6 +380,7 @@ function buildMission(definition: MissionDefinition, index: number): Mission {
     activities: steps.map((step, stepIndex) => {
       const activityID = missionID * 100 + stepIndex + 1;
       const isLastStep = stepIndex === steps.length - 1;
+      const reward = isLastStep ? { points: BADGE_POINTS, badge } : step.reward;
       return {
         activityType: 'self_check',
         activityConfig: {},
@@ -372,7 +388,7 @@ function buildMission(definition: MissionDefinition, index: number): Mission {
         activityID,
         missionID,
         stepOrder: stepIndex + 1,
-        reward: isLastStep ? { rewardID: activityID, points: BADGE_POINTS, badge } : null,
+        reward: reward ? { rewardID: activityID, ...reward } : null,
       };
     }),
   };
