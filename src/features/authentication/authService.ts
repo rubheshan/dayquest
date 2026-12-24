@@ -24,12 +24,32 @@ export const toEmail = (username: string) => {
   return name.includes('@') ? name : `${name}@dayquest.example`;
 };
 
+/** Turns technical errors into words that children and teachers understand. */
+function friendlyMessage(error: { code?: string; name?: string }): string {
+  if (error.name === 'AuthRetryableFetchError') {
+    return 'Cannot connect. Please check the internet and try again.';
+  }
+  switch (error.code) {
+    case 'invalid_credentials':
+      return 'Wrong username or password. Please try again.';
+    case 'user_already_exists':
+    case 'email_exists':
+      return 'That username is taken. Please choose another one.';
+    case 'weak_password':
+      return 'Please choose a stronger password.';
+    case 'over_request_rate_limit':
+      return 'Too many tries. Please wait a moment and try again.';
+    default:
+      return 'Something went wrong. Please ask your teacher for help.';
+  }
+}
+
 export async function login(username: string, password: string): Promise<void> {
   const { error } = await supabase.auth.signInWithPassword({
     email: toEmail(username),
     password,
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyMessage(error));
 }
 
 export async function signUp(
@@ -38,17 +58,21 @@ export async function signUp(
   password: string,
 ): Promise<SignUpResult> {
   const cleanUsername = username.trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,20}$/.test(cleanUsername)) {
+    throw new Error('Use 3 to 20 letters or numbers for your username, with no spaces.');
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email: toEmail(cleanUsername),
     password,
     options: {
       data: {
-        username: cleanUsername.split('@')[0],
-        full_name: fullName.trim() || cleanUsername.split('@')[0],
+        username: cleanUsername,
+        full_name: fullName.trim() || cleanUsername,
       },
     },
   });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyMessage(error));
   return { needsConfirmation: !data.session };
 }
 
