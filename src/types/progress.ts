@@ -19,6 +19,7 @@ export interface MissionProgress {
 export interface Progress {
   studentID: string;
   completedTasks: string[];
+  completedActivityIDs?: number[];
   totalPoints: number;
   missions: MissionProgress[];
   updatedAt: string | null;

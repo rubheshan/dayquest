@@ -1,6 +1,6 @@
 import { readStorage, writeStorage } from '../../lib/storage';
 import { supabase } from '../../lib/supabase';
-import type { MissionProgress, Progress } from '../../types';
+import type { Mission, MissionProgress, Progress } from '../../types';
 import {
   enqueueSyncItem,
   flushSyncQueue,
@@ -46,6 +46,24 @@ function getTaskName(
 
 let writeChain: Promise<void> = Promise.resolve();
 
+// Older caches kept only names. Missions run in order, so recover their
+// completed steps from the saved counts when the catalogue is available.
+function upgradeHistory(record: Progress | null): Progress | null {
+  if (!record || record.completedActivityIDs) return record;
+  const catalogue = readStorage<Mission[]>('cached_missions', []);
+  const steps = record.missions.flatMap(row =>
+    catalogue.find(m => m.missionID === row.missionID)?.activities
+      .slice(0, row.completedTasksCount) ?? [],
+  );
+  const count = record.missions.reduce((sum, row) => sum + row.completedTasksCount, 0);
+  if (steps.length !== count || count < record.completedTasks.length) return record;
+  return {
+    ...record,
+    completedTasks: steps.map(step => step.taskName),
+    completedActivityIDs: steps.map(step => step.activityID),
+  };
+}
+
 /**
  * Progress module (Section 2.2 & 3.3: updateProgress()).
  * Reads/writes live Supabase progress & activity_completions with localStorage fallback.
@@ -56,7 +74,7 @@ export async function getProgress(studentID: string | null): Promise<Progress | 
   // Offline, or until everything is sent, use the copy on this device.
   if (!navigator.onLine || hasPendingSyncItems(studentID)) {
     const local = readStorage<Progress | null>(cacheKey(studentID), null);
-    if (!navigator.onLine || local) return local;
+    if (!navigator.onLine || local) return upgradeHistory(local);
   }
 
   try {
@@ -99,6 +117,7 @@ export async function getProgress(studentID: string | null): Promise<Progress | 
     const result: Progress = {
       studentID,
       completedTasks,
+      completedActivityIDs: completionRows.map(row => row.activity_id),
       totalPoints,
       missions,
       updatedAt,
@@ -107,7 +126,7 @@ export async function getProgress(studentID: string | null): Promise<Progress | 
     writeStorage(cacheKey(studentID), result);
     return result;
   } catch {
-    return readStorage<Progress | null>(cacheKey(studentID), null);
+    return upgradeHistory(readStorage<Progress | null>(cacheKey(studentID), null));
   }
 }
 
@@ -150,11 +169,13 @@ export function updateProgress(
 
   const runUpdate = async (): Promise<Progress | null> => {
     const existing =
-      readStorage<Progress | null>(cacheKey(studentID), null) ??
+      upgradeHistory(readStorage<Progress | null>(cacheKey(studentID), null)) ??
       (await getProgress(studentID));
 
     const existingTasks = existing?.completedTasks ?? [];
-    const nextTasks = existingTasks.includes(options.taskName)
+    const ids = existing?.completedActivityIDs ?? [];
+    const replay = ids.includes(options.activityID);
+    const nextTasks = replay
       ? existingTasks
       : [...existingTasks, options.taskName];
 
@@ -193,6 +214,7 @@ export function updateProgress(
     const localNext: Progress = {
       studentID,
       completedTasks: nextTasks,
+      completedActivityIDs: replay ? ids : [...ids, options.activityID],
       totalPoints: nextTotalPoints,
       missions: nextMissions,
       updatedAt,
