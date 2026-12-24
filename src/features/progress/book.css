@@ -9,9 +9,15 @@
 .book-top .dq-picture { width: clamp(5rem, 13vw, 9rem); }
 .book-totals { margin-top: 1rem; font-size: 1.1rem; }
 .book-totals strong, .book a, .book button {
-  padding: .75rem 1.25rem;
-  border-radius: 2rem 1.6rem 2.2rem 1.8rem;
-  background: var(--yellow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: .4rem .6rem;
+  border: solid transparent;
+  border-width: .375rem .75rem;
+  border-image: url(../../assets/art/button-sun.webp) 60 72 fill / .75rem .9375rem stretch;
+  background: none;
 }
 .book a, .book button, .book summary {
   font: inherit;
@@ -20,19 +26,82 @@
   min-height: 48px;
   cursor: pointer;
 }
-.book a, .book button { border: 3px solid var(--cocoa); background: var(--paper); }
-.book-actions > :first-child { background: #c7ecd9; }
-.book a:hover, .book button:hover { background: #ffe596; }
-.book-row, .book .dq-reward {
-  padding: 1.25rem;
-  background: #fff0cd;
-  border-radius: 2rem 1rem 2rem 1.5rem;
+.book a, .book button { border-image-source: url(../../assets/art/button-paper.webp); }
+.book-actions > :first-child, .book a:hover, .book button:hover {
+  border-image-source: url(../../assets/art/button-sun.webp);
 }
-.book-row:nth-child(even), .book .dq-reward:nth-child(even) { background: #e1f2fa; }
+.book-row, .book .dq-reward {
+  padding: .5rem;
+  border: 1rem solid transparent;
+  border-image: url(../../assets/art/frame-paper.webp) 56 fill / 1rem stretch;
+}
 .book-row .dq-picture, .book-row .dq-emoji { width: 5rem; }
-.book progress { width: 100%; height: 1.4rem; accent-color: #207253; }
+.book progress {
+  appearance: none;
+  width: 100%;
+  height: 1.4rem;
+  border: none;
+  background: #eddfc9;
+  mask: url(../../assets/art/scribble.webp) center / 100% 100%;
+}
+.book progress::-webkit-progress-bar { background: #eddfc9; }
+.book progress::-webkit-progress-value { background: #207253; }
+.book progress::-moz-progress-bar { background: #207253; }
+@media (forced-colors: active) {
+  .book progress { appearance: auto; mask: none; }
+}
 .book .dq-reward { justify-items: center; text-align: center; }
 .book summary { padding-block: .75rem; font-size: 1.25rem; }
 .book li { padding-block: .4rem; }
 .book-demo { background: var(--paper); }
 .book-demo > header { padding: 1rem var(--edge); background: #ffe3d5; }
+
+/* Keep the scenery below the last row, even when the history is expanded. */
+.book-world {
+  --horizon: clamp(7rem, 17vw, 14rem);
+  position: relative;
+  isolation: isolate;
+  min-height: calc(100svh - var(--header));
+  padding-bottom: var(--horizon);
+  background: url(../../assets/art/cloud-b.webp) 2% 15rem / clamp(5rem, 10vw, 10rem) auto no-repeat;
+}
+.book-world[data-light='dusk'] {
+  background: url(../../assets/art/stars.webp) center top / 42rem auto repeat-x;
+}
+.book-demo .book-world {
+  background-color: var(--sky);
+}
+.book-land {
+  --land-width: max(100vw, 46rem);
+  position: absolute;
+  inset: auto 0 0;
+  height: calc(var(--horizon) + 2rem);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.book-land .dq-scene__land {
+  bottom: 0;
+  height: var(--horizon);
+  background-size: 100% 100%;
+}
+.book-land .dq-scene__town {
+  left: 68%;
+  bottom: calc(var(--horizon) * .44);
+  width: calc(var(--horizon) * .88);
+  height: calc(var(--horizon) * .65);
+}
+.book-world .book { padding-bottom: 2.5rem; }
+.book-top::after {
+  content: '';
+  width: clamp(6rem, 12vw, 11rem);
+  aspect-ratio: 1;
+  background: url(../../assets/art/sun-morning.webp) center / contain no-repeat;
+}
+[data-light='dusk'] .book-top::after {
+  background-image: url(../../assets/art/sun-dusk.webp);
+}
+@media (max-width: 42rem) {
+  .book-top::after { display: none; }
+  .book-land .dq-scene__land { background-size: 46rem 100%; }
+}
