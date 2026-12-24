@@ -9,5 +9,8 @@ export default defineConfig({
   },
   plugins: [react()],
   // Drawings stay as files: the CSS uses some of them many times.
-  build: { assetsInlineLimit: 0 },
+  build: {
+    assetsInlineLimit: 0,
+    rolldownOptions: { input: ['index.html', 'rewards-demo.html'] },
+  },
 })
