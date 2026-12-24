@@ -1,0 +1,38 @@
+.book { overflow-wrap: anywhere; }
+.book-top, .book-actions, .book-totals, .book-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.book-top > div, .book-row > div { flex: 1 1 15rem; }
+.book-top .dq-picture { width: clamp(5rem, 13vw, 9rem); }
+.book-totals { margin-top: 1rem; font-size: 1.1rem; }
+.book-totals strong, .book a, .book button {
+  padding: .75rem 1.25rem;
+  border-radius: 2rem 1.6rem 2.2rem 1.8rem;
+  background: var(--yellow);
+}
+.book a, .book button, .book summary {
+  font: inherit;
+  font-weight: 700;
+  color: var(--cocoa);
+  min-height: 48px;
+  cursor: pointer;
+}
+.book a, .book button { border: 3px solid var(--cocoa); background: var(--paper); }
+.book-actions > :first-child { background: #c7ecd9; }
+.book a:hover, .book button:hover { background: #ffe596; }
+.book-row, .book .dq-reward {
+  padding: 1.25rem;
+  background: #fff0cd;
+  border-radius: 2rem 1rem 2rem 1.5rem;
+}
+.book-row:nth-child(even), .book .dq-reward:nth-child(even) { background: #e1f2fa; }
+.book-row .dq-picture, .book-row .dq-emoji { width: 5rem; }
+.book progress { width: 100%; height: 1.4rem; accent-color: #207253; }
+.book .dq-reward { justify-items: center; text-align: center; }
+.book summary { padding-block: .75rem; font-size: 1.25rem; }
+.book li { padding-block: .4rem; }
+.book-demo { background: var(--paper); }
+.book-demo > header { padding: 1rem var(--edge); background: #ffe3d5; }
