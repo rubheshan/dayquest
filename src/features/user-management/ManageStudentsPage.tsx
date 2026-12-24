@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Card, StatusBadge } from '../../components';
 import { useAuth } from '../authentication';
 import {
   addToClass,
   changeLevel,
   getStudents,
+  removeFromClass,
+  renameStudent,
   type StudentAccount,
 } from './studentAccountService';
 
@@ -19,6 +21,8 @@ export function ManageStudentsPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editingID, setEditingID] = useState<string | null>(null);
+  const [newName, setNewName] = useState('');
 
   // Load the students when the page opens.
   useEffect(() => {
@@ -38,13 +42,13 @@ export function ManageStudentsPage() {
     };
   }, []);
 
-  // Save a change, then update the list on screen.
+  // Save a change, then update the list on screen. Returns true if it worked.
   async function save(
     student: StudentAccount,
     action: () => Promise<void>,
     changes: Partial<StudentAccount>,
     successMessage: string,
-  ) {
+  ): Promise<boolean> {
     setBusy(true);
     setError(null);
     setMessage(null);
@@ -54,8 +58,10 @@ export function ManageStudentsPage() {
         list.map((item) => (item.id === student.id ? { ...item, ...changes } : item)),
       );
       setMessage(successMessage);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -81,6 +87,38 @@ export function ManageStudentsPage() {
     );
   }
 
+  function handleRemove(student: StudentAccount) {
+    void save(
+      student,
+      () => removeFromClass(student.id),
+      { teacherID: null },
+      `${student.name} was removed from your class.`,
+    );
+  }
+
+  function startEditing(student: StudentAccount) {
+    setEditingID(student.id);
+    setNewName(student.name);
+    setMessage(null);
+    setError(null);
+  }
+
+  async function handleRename(event: FormEvent, student: StudentAccount) {
+    event.preventDefault();
+    const name = newName.trim();
+    if (!name) {
+      setError('Please type a name.');
+      return;
+    }
+    const saved = await save(
+      student,
+      () => renameStudent(student.id, name),
+      { name },
+      `The name was changed to ${name}.`,
+    );
+    if (saved) setEditingID(null);
+  }
+
   const myStudents = students.filter((student) => student.teacherID === teacherID);
   const unassigned = students.filter((student) => student.teacherID === null);
 
@@ -88,7 +126,7 @@ export function ManageStudentsPage() {
     <div className="dq-page">
       <div className="dq-page__header">
         <h1>Manage Students</h1>
-        <p>Add students to your class and set their learning level.</p>
+        <p>Add students to your class, edit their names and set their learning level.</p>
       </div>
 
       {message && <div className="dq-feedback" role="status">{message}</div>}
@@ -105,22 +143,64 @@ export function ManageStudentsPage() {
               <ul className="dq-list">
                 {myStudents.map((student) => (
                   <li key={student.id} className="dq-list__item">
-                    <div>
-                      <strong>{student.name}</strong>
-                      <p className="dq-muted">{student.username}</p>
-                    </div>
-                    <label>
-                      Learning level{' '}
-                      <select
-                        value={student.learningLevel}
-                        disabled={busy}
-                        onChange={(event) => handleLevel(student, event.target.value)}
+                    {editingID === student.id ? (
+                      <form
+                        className="dq-row"
+                        onSubmit={(event) => void handleRename(event, student)}
                       >
-                        {[...new Set([...LEVELS, student.learningLevel])].map((level) => (
-                          <option key={level} value={level}>{level}</option>
-                        ))}
-                      </select>
-                    </label>
+                        <label className="dq-field">
+                          Student name
+                          <input
+                            value={newName}
+                            maxLength={50}
+                            onChange={(event) => setNewName(event.target.value)}
+                          />
+                        </label>
+                        <Button type="submit" disabled={busy}>Save</Button>
+                        <Button
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => setEditingID(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </form>
+                    ) : (
+                      <>
+                        <div>
+                          <strong>{student.name}</strong>
+                          <p className="dq-muted">{student.username}</p>
+                          <label>
+                            Learning level{' '}
+                            <select
+                              value={student.learningLevel}
+                              disabled={busy}
+                              onChange={(event) => handleLevel(student, event.target.value)}
+                            >
+                              {[...new Set([...LEVELS, student.learningLevel])].map((level) => (
+                                <option key={level} value={level}>{level}</option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+                        <div className="dq-row">
+                          <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => startEditing(student)}
+                          >
+                            Edit name
+                          </Button>
+                          <Button
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => handleRemove(student)}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      </>
+                    )}
                   </li>
                 ))}
               </ul>

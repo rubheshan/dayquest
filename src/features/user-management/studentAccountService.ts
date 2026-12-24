@@ -65,3 +65,18 @@ export async function changeLevel(
     .select('id');
   if (error || !data?.length) throw new Error('Could not change the level.');
 }
+
+// Takes a student out of the teacher's class. Their progress is kept.
+export async function removeFromClass(studentID: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_from_class', { p_student: studentID });
+  if (error) throw new Error('Could not remove this student.');
+}
+
+// Changes the name of a student in the teacher's class.
+export async function renameStudent(studentID: string, name: string): Promise<void> {
+  const { error } = await supabase.rpc('rename_student', {
+    p_student: studentID,
+    p_name: name,
+  });
+  if (error) throw new Error('Could not change the name.');
+}

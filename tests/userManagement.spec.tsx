@@ -25,6 +25,17 @@ vi.mock('../src/lib/supabase', () => ({
         return { data: { session: {} }, error: null };
       },
     },
+
+        rpc: async (name: string, args: { p_student: string; p_name?: string }) => {
+      const row = fake.rows.find(
+        (item) => item.id === args.p_student && item.teacher_id === 'me',
+      );
+      if (!row) return { error: { message: 'Not in your class' } };
+      if (name === 'rename_student') row.profiles.full_name = args.p_name ?? '';
+      if (name === 'remove_from_class') row.teacher_id = null;
+      return { error: null };
+    },
+
     from: () => {
       const filters: [string, unknown][] = [];
       let changes: Record<string, unknown> | null = null;
@@ -149,4 +160,30 @@ test('usability: a wrong password gives a simple message', async () => {
 test('usability: a username with spaces is stopped before it is sent', async () => {
   await expect(signUp('my name', 'My Name', 'secret123')).rejects.toThrow('no spaces');
   expect(fake.signUpCalls).toBe(0);
+});
+
+test('a teacher can edit a name and remove a student', async () => {
+  fake.rows[0].teacher_id = 'me';
+  openTeacherPage('teacher');
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit name' }));
+  fireEvent.change(screen.getByLabelText('Student name'), {
+    target: { value: 'New Name' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('The name was changed to New Name.')).toBeTruthy();
+  expect(fake.rows[0].profiles.full_name).toBe('New Name');
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+  expect(await screen.findByText('New Name was removed from your class.')).toBeTruthy();
+  expect(fake.rows[0].teacher_id).toBeNull();
+});
+
+test('a failed name change or removal gives a clear message', async () => {
+  const { removeFromClass, renameStudent } = await import(
+    '../src/features/user-management/studentAccountService'
+  );
+  fake.rows[0].teacher_id = 'another-teacher';
+  await expect(renameStudent('s3', 'Hack')).rejects.toThrow('Could not change the name.');
+  await expect(removeFromClass('s3')).rejects.toThrow('Could not remove this student.');
 });

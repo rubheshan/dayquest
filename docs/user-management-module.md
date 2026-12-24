@@ -10,6 +10,7 @@ Maps to the Assignment 1 report: classes `User`, `Student` and `Teacher` (2.1), 
 | See students | Teacher | `features/user-management/ManageStudentsPage` |
 | Add a student to a class | Teacher | Same page |
 | Change a learning level | Teacher | Same page |
+| Edit a name, remove from a class | Teacher | Same page, using `supabase/migrations/0004_manage_students.sql` |
 
 Every new account starts as a student. A teacher account is set up in the Supabase SQL Editor, so nobody can make themselves a teacher.
 
@@ -39,5 +40,5 @@ The report shows our own application server between the app and the database. We
 
 ## Known limits
 
-- A teacher cannot yet remove a student from a class or edit a student's name.
+- A teacher cannot create or delete student accounts in the app.
 - Creating a teacher account is a manual step.
