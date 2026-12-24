@@ -22,7 +22,7 @@ export function Layout({ children }: LayoutProps) {
   const items = NAV_ITEMS.filter((item) => {
     if (!user) return false;
     if (item.to.startsWith('/teacher')) return user.role === 'teacher';
-    return true;
+    return item.to === '/missions' || user.role === 'student';
   });
 
   return (
