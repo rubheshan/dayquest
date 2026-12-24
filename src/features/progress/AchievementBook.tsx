@@ -65,8 +65,14 @@ export function AchievementBook({ progress, missions, rewards, badges, actions, 
                       <h2>{item.missionTitle}</h2>
                       <p>{done ? 'Done!' : replay ? 'Replaying' : 'In progress'} · {count}
                         {total ? ' of ' + total : ''} steps · {item.totalPoints} points</p>
-                      {!!total && <progress aria-label={item.missionTitle}
-                        value={count} max={total} />}
+                      {mission && mission.activities.length > 0 && (
+                        <div className="book-steps">
+                          <progress aria-label={item.missionTitle} value={count} max={total} />
+                          {mission.activities.map((step, index) => (
+                            <span key={step.activityID} aria-hidden="true" data-done={index < count} />
+                          ))}
+                        </div>
+                      )}
                     </div>
                     {!demo && mission && <Link to={'/missions/' + item.missionID}>
                       {done ? 'Play again' : 'Carry on'}

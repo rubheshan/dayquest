@@ -36,19 +36,29 @@
   border-image: url(../../assets/art/frame-paper.webp) 56 fill / 1rem stretch;
 }
 .book-row .dq-picture, .book-row .dq-emoji { width: 5rem; }
-.book progress {
-  appearance: none;
-  width: 100%;
-  height: 1.4rem;
-  border: none;
-  background: #eddfc9;
-  mask: url(../../assets/art/scribble.webp) center / 100% 100%;
+.book-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .38rem;
+  margin-top: .45rem;
 }
-.book progress::-webkit-progress-bar { background: #eddfc9; }
-.book progress::-webkit-progress-value { background: #207253; }
-.book progress::-moz-progress-bar { background: #207253; }
-@media (forced-colors: active) {
-  .book progress { appearance: auto; mask: none; }
+.book-steps progress {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+.book-steps span {
+  width: 1.85rem;
+  aspect-ratio: 1;
+  background: url(../../assets/art/star.webp) center / contain no-repeat;
+  rotate: -7deg;
+}
+.book-steps span:nth-of-type(even) { rotate: 6deg; }
+.book-steps [data-done='false'] {
+  filter: grayscale(1);
+  opacity: .42;
+  scale: .86;
 }
 .book .dq-reward { justify-items: center; text-align: center; }
 .book summary { padding-block: .75rem; font-size: 1.25rem; }
