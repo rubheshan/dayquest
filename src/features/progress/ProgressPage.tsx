@@ -16,14 +16,18 @@ export function ProgressPage({ badges = false }: { badges?: boolean }) {
 
 function StudentBook({ id, badges }: { id: string; badges: boolean }) {
   const [record, setRecord] = useState<{ progress: Progress | null; rewards: Reward[]; missions: Mission[] }>();
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
     Promise.all([getProgress(id), getEarnedRewards(id), badges ? [] : viewMissions(id)]).then(([progress, rewards, missions]) => {
       if (active) setRecord({ progress, rewards, missions });
+    }).catch(() => {
+      if (active) setFailed(true);
     });
     return () => { active = false; };
   }, [id, badges]);
 
+  if (failed) return <p role="alert" className="dq-page">We could not find your stars. Please ask your teacher for help.</p>;
   if (!record) return <p role="status" className="dq-page">Finding your stars…</p>;
   return (
     <AchievementBook {...record} badges={badges}
