@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { readStorage } from '../../lib/storage';
+import { viewMissions } from '../missions/missionService';
 import type { Mission, Progress, Reward } from '../../types';
 import { useAuth } from '../authentication';
 import { getEarnedRewards } from '../rewards/rewardService';
@@ -15,19 +15,18 @@ export function ProgressPage({ badges = false }: { badges?: boolean }) {
 }
 
 function StudentBook({ id, badges }: { id: string; badges: boolean }) {
-  const [record, setRecord] = useState<{ progress: Progress | null; rewards: Reward[] }>();
+  const [record, setRecord] = useState<{ progress: Progress | null; rewards: Reward[]; missions: Mission[] }>();
   useEffect(() => {
     let active = true;
-    Promise.all([getProgress(id), getEarnedRewards(id)]).then(([progress, rewards]) => {
-      if (active) setRecord({ progress, rewards });
+    Promise.all([getProgress(id), getEarnedRewards(id), badges ? [] : viewMissions(id)]).then(([progress, rewards, missions]) => {
+      if (active) setRecord({ progress, rewards, missions });
     });
     return () => { active = false; };
-  }, [id]);
+  }, [id, badges]);
 
   if (!record) return <p role="status" className="dq-page">Finding your stars…</p>;
-  const missions = readStorage<Mission[]>('cached_missions', []);
   return (
-    <AchievementBook {...record} missions={missions} badges={badges}
+    <AchievementBook {...record} badges={badges}
       actions={<>
         <Link to={badges ? '/progress' : '/rewards'}>{badges ? 'My progress' : 'My badges'}</Link>
         <Link to="/missions">Choose a mission</Link>
