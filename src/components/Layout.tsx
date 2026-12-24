@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/rewards', label: 'Rewards' },
   { to: '/progress', label: 'Progress' },
   { to: '/teacher', label: 'Teacher Dashboard' },
+  { to: '/teacher/students', label: 'Manage Students' },
 ];
 
 export function Layout({ children }: LayoutProps) {
