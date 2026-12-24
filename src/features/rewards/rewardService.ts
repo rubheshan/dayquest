@@ -40,9 +40,9 @@ export async function getEarnedRewards(studentID: string | null): Promise<Reward
   if (!studentID) return [];
 
   // Until everything is sent, the copy on this device is the newest one.
-  if (hasPendingSyncItems(studentID)) {
+  if (!navigator.onLine || hasPendingSyncItems(studentID)) {
     const local = readStorage<Reward[]>(cacheKey(studentID), []);
-    if (local.length > 0) return local;
+    if (!navigator.onLine || local.length > 0) return local;
   }
 
   try {

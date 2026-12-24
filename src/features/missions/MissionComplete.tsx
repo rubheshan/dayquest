@@ -42,6 +42,7 @@ export function MissionComplete({
             <Link to="/missions" className="dq-go">
               More missions <Icon name="arrow" />
             </Link>
+            {isSaved && <Link className="dq-textlink" to="/rewards">My badges</Link>}
             <button type="button" className="dq-textlink" onClick={onPlayAgain}>
               Play again
             </button>

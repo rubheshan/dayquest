@@ -1,4 +1,5 @@
-import { getDayLight, Picture } from '../../components';
+import { getDayLight } from '../../components/dayLight';
+import { Picture } from '../../components/Picture';
 import type { Reward } from '../../types';
 
 interface RewardBannerProps {

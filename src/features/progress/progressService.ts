@@ -56,7 +56,7 @@ export async function getProgress(studentID: string | null): Promise<Progress | 
   // Offline, or until everything is sent, use the copy on this device.
   if (!navigator.onLine || hasPendingSyncItems(studentID)) {
     const local = readStorage<Progress | null>(cacheKey(studentID), null);
-    if (local) return local;
+    if (!navigator.onLine || local) return local;
   }
 
   try {
