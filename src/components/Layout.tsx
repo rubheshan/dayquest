@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: '/rewards', label: 'Rewards' },
   { to: '/progress', label: 'Progress' },
   { to: '/teacher', label: 'Teacher Dashboard' },
+  { to: '/teacher/students', label: 'Manage Students' },
 ];
 
 export function Layout({ children }: LayoutProps) {
@@ -20,8 +21,8 @@ export function Layout({ children }: LayoutProps) {
   const { user } = useAuth();
   const items = NAV_ITEMS.filter((item) => {
     if (!user) return false;
-    if (item.to === '/teacher') return user.role === 'teacher';
-    return true;
+    if (item.to.startsWith('/teacher')) return user.role === 'teacher';
+    return item.to === '/missions' || user.role === 'student';
   });
 
   return (
