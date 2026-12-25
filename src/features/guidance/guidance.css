@@ -1,0 +1,79 @@
+
+/* Learning Guidance panel. To change its colour, edit these variables only. */
+.dq-lg {
+  --lg-panel: #e3f1ff; /* pastel blue */
+  --lg-accent: #b7dafc;
+  --lg-line: #24344d;
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.875rem 1rem;
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 3px solid var(--lg-line);
+  border-radius: 6px;
+  background: var(--lg-panel);
+  box-shadow: 6px 6px 0 var(--lg-line);
+  color: var(--lg-line);
+}
+
+.dq-lg__listen {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-width: 5rem;
+  min-height: 5rem;
+  padding: 0.75rem;
+  border: 3px solid var(--lg-line);
+  border-radius: 6px;
+  background: var(--lg-accent);
+  box-shadow: 3px 3px 0 var(--lg-line);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.dq-lg__listen:active {
+  translate: 3px 3px;
+  box-shadow: none;
+}
+
+.dq-lg__listen:focus-visible {
+  outline-color: var(--lg-line);
+}
+
+.dq-lg__listen .dq-icon {
+  width: 2rem;
+}
+
+.dq-lg__words {
+  font-size: 1.1875rem;
+}
+
+.dq-lg__visual,
+.dq-lg__notice {
+  grid-column: 1 / -1;
+  padding: 0.625rem 0.875rem;
+  border: 2px solid var(--lg-line);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.dq-lg__notice {
+  background: #fff1b8;
+  font-weight: 700;
+}
+
+.dq-lg__visual {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.dq-lg__visual .dq-picture {
+  flex: none;
+  width: 4.5rem;
+}
