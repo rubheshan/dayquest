@@ -7,5 +7,6 @@ export {
   viewDashboard,
   viewLearningProgress,
   generateReport,
+  deleteReport,
 } from './teacherService';
 export type { TeacherReportingRepository } from './teacherReportingRepository';

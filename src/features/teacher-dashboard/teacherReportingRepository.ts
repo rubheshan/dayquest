@@ -9,6 +9,7 @@ export interface ReportRecord {
   summary: string;
   data: {
     completedTasksCount?: number;
+    completedMissionsCount?: number;
     totalPoints?: number;
   } | null;
 }
@@ -20,6 +21,7 @@ export interface CreateReportInput {
   summary: string;
   data: {
     completedTasksCount: number;
+    completedMissionsCount: number;
     totalPoints: number;
   };
 }
@@ -42,6 +44,7 @@ export interface TeacherReportingRepository {
   getMissionProgressByStudentId(studentID: string): Promise<MissionProgress[]>;
   getReports(): Promise<ReportRecord[]>;
   createReport(input: CreateReportInput): Promise<ReportRecord>;
+  deleteReport(reportID: number): Promise<void>;
 }
 
 interface StudentRow {
@@ -78,7 +81,11 @@ interface ReportRow {
   student_id: string;
   report_date: string;
   summary: string;
-  data: { completedTasksCount?: number; totalPoints?: number } | null;
+  data: {
+    completedTasksCount?: number;
+    completedMissionsCount?: number;
+    totalPoints?: number;
+  } | null;
 }
 
 function firstOrNull<T>(value: T | T[] | null | undefined): T | null {
@@ -149,7 +156,10 @@ export function buildProgressFromRecords(
     completedTasks: completions.map((item) => item.taskName),
     totalPoints: missions.reduce((sum, item) => sum + item.totalPoints, 0),
     missions,
-    updatedAt: missions[0]?.updatedAt ?? completions[completions.length - 1]?.completedAt ?? null,
+    updatedAt:
+      missions[0]?.updatedAt ??
+      completions[completions.length - 1]?.completedAt ??
+      null,
   };
 }
 
@@ -157,7 +167,9 @@ export const supabaseTeacherReportingRepository: TeacherReportingRepository = {
   async getStudents(): Promise<Student[]> {
     const { data, error } = await supabase
       .from('students')
-      .select('id, learning_level, teacher_id, profiles!students_id_fkey(username, full_name)')
+      .select(
+        'id, learning_level, teacher_id, profiles!students_id_fkey(username, full_name)',
+      )
       .order('id', { ascending: true });
 
     if (error) {
@@ -170,7 +182,9 @@ export const supabaseTeacherReportingRepository: TeacherReportingRepository = {
   async getAllMissionProgress(): Promise<MissionProgress[]> {
     const { data, error } = await supabase
       .from('progress')
-      .select('id, student_id, mission_id, completed_tasks, total_points, status, updated_at, missions(title)')
+      .select(
+        'id, student_id, mission_id, completed_tasks, total_points, status, updated_at, missions(title)',
+      )
       .order('updated_at', { ascending: false });
 
     if (error) {
@@ -180,7 +194,9 @@ export const supabaseTeacherReportingRepository: TeacherReportingRepository = {
     return ((data ?? []) as ProgressRow[]).map(mapMissionProgressRow);
   },
 
-  async getActivityCompletions(studentID?: string): Promise<ActivityCompletionRecord[]> {
+  async getActivityCompletions(
+    studentID?: string,
+  ): Promise<ActivityCompletionRecord[]> {
     let query = supabase
       .from('activity_completions')
       .select('student_id, activity_id, completed_at, activities(task_name)')
@@ -199,10 +215,14 @@ export const supabaseTeacherReportingRepository: TeacherReportingRepository = {
     return ((data ?? []) as CompletionRow[]).map(mapCompletionRow);
   },
 
-  async getMissionProgressByStudentId(studentID: string): Promise<MissionProgress[]> {
+  async getMissionProgressByStudentId(
+    studentID: string,
+  ): Promise<MissionProgress[]> {
     const { data, error } = await supabase
       .from('progress')
-      .select('id, student_id, mission_id, completed_tasks, total_points, status, updated_at, missions(title)')
+      .select(
+        'id, student_id, mission_id, completed_tasks, total_points, status, updated_at, missions(title)',
+      )
       .eq('student_id', studentID)
       .order('updated_at', { ascending: false });
 
@@ -245,5 +265,16 @@ export const supabaseTeacherReportingRepository: TeacherReportingRepository = {
     }
 
     return mapReportRow(data as ReportRow);
+  },
+
+  async deleteReport(reportID: number): Promise<void> {
+    const { error } = await supabase
+      .from('reports')
+      .delete()
+      .eq('id', reportID);
+
+    if (error) {
+      throw new Error(`Failed to delete report: ${error.message}`);
+    }
   },
 };

@@ -6,6 +6,7 @@ import { ReportPreview } from './ReportPreview';
 import { StudentPerformanceList } from './StudentPerformanceList';
 import { StudentProgressPanel } from './StudentProgressPanel';
 import {
+  deleteReport,
   generateReport,
   viewDashboard,
   viewLearningProgress,
@@ -25,6 +26,8 @@ function downloadCsv(text: string) {
 
 export function TeacherDashboardPage() {
   const { user } = useAuth();
+  const teacherID = user?.teacherID ?? null;
+
   const [students, setStudents] = useState<StudentPerformance[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
   const [selectedStudent, setSelectedStudent] =
@@ -37,6 +40,8 @@ export function TeacherDashboardPage() {
   const [generatingStudentId, setGeneratingStudentId] = useState<string | null>(
     null,
   );
+  const [deletingReportId, setDeletingReportId] = useState<number | null>(null);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const latestSelection = useRef<string | null>(null);
@@ -44,6 +49,7 @@ export function TeacherDashboardPage() {
   const handleRefresh = useCallback(async () => {
     setLoadingDashboard(true);
     setErrorMessage(null);
+    setStatusMessage(null);
     latestSelection.current = null;
     setSelectedStudent(null);
     setSelectedProgress(null);
@@ -110,17 +116,21 @@ export function TeacherDashboardPage() {
       );
       setSelectedProgress(student.progress);
     } finally {
-      if (latestSelection.current === student.studentID) setLoadingProgress(false);
+      if (latestSelection.current === student.studentID) {
+        setLoadingProgress(false);
+      }
     }
   }
 
   async function handleGenerateReport(student: StudentPerformance) {
     setGeneratingStudentId(student.studentID);
     setErrorMessage(null);
+    setStatusMessage(null);
 
     try {
-      const createdReport = await generateReport(student, user?.teacherID ?? null);
+      const createdReport = await generateReport(student, teacherID);
       setReports((prev) => [createdReport, ...prev]);
+      setStatusMessage(`Report generated for ${student.name}.`);
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Unable to generate report.',
@@ -130,8 +140,40 @@ export function TeacherDashboardPage() {
     }
   }
 
-  const totalCompletedTasks = students.reduce(
+  async function handleDeleteReport(reportID: number) {
+    setDeletingReportId(reportID);
+    setErrorMessage(null);
+    setStatusMessage(null);
+
+    try {
+      await deleteReport(reportID);
+      setReports((prev) => prev.filter((item) => item.reportID !== reportID));
+      setStatusMessage(`Report #${reportID} deleted.`);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Unable to delete report.',
+      );
+    } finally {
+      setDeletingReportId(null);
+    }
+  }
+
+  const classStudents = students.filter(
+    (student) => student.teacherID !== null && student.teacherID === teacherID,
+  );
+  const unassignedCount = students.filter(
+    (student) => student.teacherID === null,
+  ).length;
+
+  const totalCompletedTasks = classStudents.reduce(
     (sum, student) => sum + (student.progress?.completedTasks.length ?? 0),
+    0,
+  );
+  const totalCompletedMissions = classStudents.reduce(
+    (sum, student) =>
+      sum +
+      (student.progress?.missions.filter((m) => m.status === 'completed')
+        .length ?? 0),
     0,
   );
 
@@ -149,8 +191,8 @@ export function TeacherDashboardPage() {
         <div className="dq-row">
           <Button
             variant="outline"
-            disabled={loadingDashboard || students.length === 0}
-            onClick={() => downloadCsv(toCsv(students))}
+            disabled={loadingDashboard || classStudents.length === 0}
+            onClick={() => downloadCsv(toCsv(classStudents))}
           >
             Download CSV
           </Button>
@@ -165,6 +207,12 @@ export function TeacherDashboardPage() {
         </div>
       </div>
 
+      {statusMessage && (
+        <div className="dq-feedback" role="status">
+          {statusMessage}
+        </div>
+      )}
+
       {errorMessage && (
         <div className="dq-error" role="alert">
           {errorMessage}
@@ -173,10 +221,13 @@ export function TeacherDashboardPage() {
 
       <div className="dq-grid">
         <Card title="Students Monitored">
-          <p className="dq-metric">{students.length}</p>
+          <p className="dq-metric">{classStudents.length}</p>
         </Card>
-        <Card title="Total Completed Tasks">
+        <Card title="Completed Tasks">
           <p className="dq-metric">{totalCompletedTasks}</p>
+        </Card>
+        <Card title="Completed Missions">
+          <p className="dq-metric">{totalCompletedMissions}</p>
         </Card>
         <Card title="Generated Reports">
           <p className="dq-metric">{reports.length}</p>
@@ -190,7 +241,8 @@ export function TeacherDashboardPage() {
       ) : (
         <>
           <StudentPerformanceList
-            students={students}
+            students={classStudents}
+            unassignedCount={unassignedCount}
             selectedStudentId={selectedStudent?.studentID ?? null}
             generatingStudentId={generatingStudentId}
             onSelectStudent={(student) => void handleSelectStudent(student)}
@@ -203,7 +255,11 @@ export function TeacherDashboardPage() {
             loading={loadingProgress}
           />
 
-          <ReportPreview reports={reports} />
+          <ReportPreview
+            reports={reports}
+            deletingReportId={deletingReportId}
+            onDeleteReport={(id) => void handleDeleteReport(id)}
+          />
         </>
       )}
     </div>

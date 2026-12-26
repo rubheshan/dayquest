@@ -121,10 +121,16 @@ export function createTeacherReportingService(
       if (!teacherID) {
         throw new Error('Only signed-in teachers can generate reports.');
       }
+      if (student.teacherID !== teacherID) {
+        throw new Error('Add this student to your class before generating a report.');
+      }
 
       const reportDate = new Date().toISOString().slice(0, 10);
       const summary = buildReportSummary(student);
       const completedTasksCount = student.progress?.completedTasks.length ?? 0;
+      const completedMissionsCount =
+        student.progress?.missions.filter((m) => m.status === 'completed')
+          .length ?? 0;
       const totalPoints = student.progress?.totalPoints ?? 0;
 
       const created = await repository.createReport({
@@ -134,11 +140,16 @@ export function createTeacherReportingService(
         summary,
         data: {
           completedTasksCount,
+          completedMissionsCount,
           totalPoints,
         },
       });
 
       return hydrateReport(created, student.name, student.progress);
+    },
+
+    async deleteReport(reportID: number): Promise<void> {
+      await repository.deleteReport(reportID);
     },
   };
 }
@@ -152,3 +163,5 @@ export const generateReport = (
   student: StudentPerformance,
   teacherID: string | null,
 ) => defaultService.generateReport(student, teacherID);
+export const deleteReport = (reportID: number) =>
+  defaultService.deleteReport(reportID);
