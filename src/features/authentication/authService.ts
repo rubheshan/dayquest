@@ -77,9 +77,9 @@ export async function signUp(
 }
 
 export async function logout(): Promise<void> {
-  removeStorage(CACHE_KEY);
   const { error } = await supabase.auth.signOut({ scope: 'local' });
   if (error) throw new Error(error.message);
+  removeStorage(CACHE_KEY);
 }
 
 /** The role comes from public.profiles in the database, never from client input. */
