@@ -42,3 +42,4 @@ The report shows our own application server between the app and the database. We
 
 - A teacher cannot create or delete student accounts in the app.
 - Creating a teacher account is a manual step.
+- A teacher cannot reset a forgotten password in the app.

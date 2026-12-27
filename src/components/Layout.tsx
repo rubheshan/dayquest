@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { getArt } from './art';
 import { logout, useAuth } from '../features/authentication';
@@ -19,6 +19,16 @@ const NAV_ITEMS = [
 export function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation();
   const { user } = useAuth();
+  const [logoutFailed, setLogoutFailed] = useState(false);
+
+  async function handleLogout() {
+    setLogoutFailed(false);
+    try {
+      await logout();
+    } catch {
+      setLogoutFailed(true);
+    }
+  }
   const items = NAV_ITEMS.filter((item) => {
     if (!user) return false;
     if (item.to.startsWith('/teacher')) return user.role === 'teacher';
@@ -50,14 +60,21 @@ export function Layout({ children }: LayoutProps) {
           <SyncStatusBar />
           {user && <span>{user.username}</span>}
           {user && (
-            <button type="button" className="dq-textlink" onClick={() => void logout()}>
+            <button type="button" className="dq-textlink" onClick={() => void handleLogout()}>
               Log out
             </button>
           )}
         </div>
       </header>
 
-      <main className="dq-main">{children}</main>
+      <main className="dq-main">
+        {logoutFailed && user && (
+          <p className="dq-error" role="alert">
+            Could not log out. Please check the internet and try again.
+          </p>
+        )}
+        {children}
+      </main>
     </div>
   );
 }

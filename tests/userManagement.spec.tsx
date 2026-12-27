@@ -14,12 +14,14 @@ const fake = vi.hoisted(() => ({
   rows: [] as Row[],
   loginError: null as { code: string } | null,
   signUpCalls: 0,
+  logoutError: null as { message: string } | null,
 }));
 
 vi.mock('../src/lib/supabase', () => ({
   supabase: {
     auth: {
       signInWithPassword: async () => ({ error: fake.loginError }),
+            signOut: async () => ({ error: fake.logoutError }),
       signUp: async () => {
         fake.signUpCalls += 1;
         return { data: { session: {} }, error: null };
@@ -186,4 +188,18 @@ test('a failed name change or removal gives a clear message', async () => {
   fake.rows[0].teacher_id = 'another-teacher';
   await expect(renameStudent('s3', 'Hack')).rejects.toThrow('Could not change the name.');
   await expect(removeFromClass('s3')).rejects.toThrow('Could not remove this student.');
+});
+
+test('usability: a failed log out shows a message', async () => {
+  const { Layout } = await import('../src/components');
+  fake.logoutError = { message: 'offline' };
+  render(
+    <AuthContext.Provider value={{ user: makeUser('teacher'), loading: false, error: null }}>
+      <MemoryRouter>
+        <Layout><p>Page</p></Layout>
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
+  expect(await screen.findByText(/Could not log out/)).toBeTruthy();
 });
