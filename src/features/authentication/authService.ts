@@ -44,12 +44,28 @@ function friendlyMessage(error: { code?: string; name?: string }): string {
   }
 }
 
-export async function login(username: string, password: string): Promise<void> {
-  const { error } = await supabase.auth.signInWithPassword({
+export async function login(
+  username: string,
+  password: string,
+  expectedRole?: UserRole,
+): Promise<void> {
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: toEmail(username),
     password,
   });
   if (error) throw new Error(friendlyMessage(error));
+  if (!expectedRole) return;
+
+  // The role is read from the database, so choosing a page never changes it.
+  const user = await loadUser(data.user.id).catch(() => null);
+  if (user && user.role !== expectedRole) {
+    await logout();
+    throw new Error(
+      expectedRole === 'teacher'
+        ? 'This is not a teacher account. Please use the student login.'
+        : 'This is a teacher account. Please use the teacher login.',
+    );
+  }
 }
 
 export async function signUp(
