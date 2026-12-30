@@ -73,7 +73,10 @@ export function LoginPage() {
   }
 
   return (
-    <div className="dq-full dq-enter" data-light={light}>
+    <div
+      className={`dq-full dq-enter ${isLogin ? '' : 'dq-enter--signup'}`.trim()}
+      data-light={light}
+    >
       <DayScene light={light} picture={isTeacher ? '📚' : '👋'} />
 
       <div className="dq-enter__words">
