@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type {
@@ -66,6 +66,19 @@ vi.mock('../src/features/teacher-dashboard/teacherReportingRepository', async (i
   return {
     ...actual,
     supabaseTeacherReportingRepository: makeFakeRepository(),
+  };
+});
+
+// The chart's columns. The mission service has its own tests.
+vi.mock('../src/features/missions/missionService', async () => {
+  const { MISSIONS } = await import('../src/data');
+  return {
+    viewMissions: async () =>
+      MISSIONS.map((mission, index) => ({
+        ...mission,
+        missionID: index + 1,
+        isBuiltIn: false,
+      })),
   };
 });
 
@@ -219,7 +232,29 @@ test('teacher sees class students, metrics, and unassigned notice', async () => 
   expect(await screen.findByText('Mei Ling')).toBeTruthy();
   expect(screen.getAllByText('Aiman').length).toBeGreaterThanOrEqual(1);
   expect(screen.queryByText('New Student')).toBeNull();
-  expect(screen.getByText(/1 unassigned student\(s\)/)).toBeTruthy();
+  expect(screen.getByText(/1 student is waiting for a class/)).toBeTruthy();
+  expect(screen.getByText(/Mei Ling has not started yet/)).toBeTruthy();
+});
+
+test('class chart shows how far each student is in every mission', async () => {
+  state.missions.push({
+    progressID: 2,
+    studentID: 's1',
+    missionID: 2,
+    missionTitle: 'Wash Your Hands',
+    completedTasksCount: 1,
+    totalPoints: 10,
+    status: 'in_progress',
+    updatedAt: '2026-12-21T10:00:00Z',
+  });
+  openDashboard('teacher');
+
+  const row = (await screen.findByRole('button', { name: /Aiman/ })).closest('tr')!;
+  const cells = within(row).getAllByRole('cell').map((cell) => cell.textContent);
+  expect(cells).toHaveLength(6);
+  expect(cells[0]).toContain('Finished');
+  expect(cells[1]).toContain('1 of 3 steps');
+  expect(cells[2]).toContain('Not started');
 });
 
 test('teacher can filter students by name', async () => {
@@ -231,19 +266,21 @@ test('teacher can filter students by name', async () => {
   });
 
   expect(screen.getByText('Mei Ling')).toBeTruthy();
-  const listItems = screen.getAllByRole('listitem');
-  expect(listItems).toHaveLength(1);
-  expect(listItems[0].textContent).toContain('Mei Ling');
+  const names = screen.getAllByRole('rowheader');
+  expect(names).toHaveLength(1);
+  expect(names[0].textContent).toContain('Mei Ling');
 });
 
 test('teacher can view a student learning progress including missions and tasks', async () => {
   openDashboard('teacher');
 
   await screen.findByText('Mei Ling');
-  const viewButtons = screen.getAllByRole('button', { name: 'View Progress' });
-  fireEvent.click(viewButtons[0]);
+  fireEvent.click(screen.getByRole('button', { name: /Mei Ling/ }));
+  expect(await screen.findByText('Mei Ling has not started a mission yet.')).toBeTruthy();
 
-  expect(await screen.findByText('Brush Your Teeth')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /Aiman/ }));
+  const page = await screen.findByRole('region', { name: 'Aiman' });
+  expect(within(page).getByText('Brush Your Teeth')).toBeTruthy();
   expect(screen.getByText('Pick up toothbrush')).toBeTruthy();
   expect(screen.getByText('Brush gently in circles')).toBeTruthy();
 });
@@ -278,4 +315,15 @@ test('dashboard shows an error alert if loading fails', async () => {
 test('a student is sent away from the Teacher Dashboard', () => {
   openDashboard('student');
   expect(screen.getByText('Missions page')).toBeTruthy();
+});
+
+test('without a connection the chart still lines up with saved progress', async () => {
+  const { getChartMissions } = await import('../src/features/teacher-dashboard/classChart');
+  const { MISSIONS } = await import('../src/data');
+  const service = createTeacherReportingService(makeFakeRepository());
+  const { students } = await service.viewDashboard();
+
+  const columns = getChartMissions(MISSIONS, students);
+  expect(columns).toHaveLength(MISSIONS.length);
+  expect(columns.find((mission) => mission.title === 'Brush Your Teeth')?.missionID).toBe(1);
 });

@@ -1,101 +1,79 @@
-import { Card, StatusBadge } from '../../components';
-import type { Progress } from '../../types';
+import type { ReactNode } from 'react';
+import { Icon, Picture } from '../../components';
+import { getDayLight } from '../../components/dayLight';
+import type { Progress, StudentPerformance } from '../../types';
+import { countFinished, countText, describeMission, type ChartMission } from './classChart';
 
 interface StudentProgressPanelProps {
-  studentName: string | null;
+  student: StudentPerformance;
   progress: Progress | null;
+  missions: ChartMission[];
   loading: boolean;
+  /** Report button and messages. */
+  children: ReactNode;
 }
 
+/** One child's page: what they have done, and the report for it. */
 export function StudentProgressPanel({
-  studentName,
+  student,
   progress,
+  missions,
   loading,
+  children,
 }: StudentProgressPanelProps) {
+  const records = progress?.missions ?? [];
+  const steps = progress?.completedTasks ?? [];
+
   return (
-    <Card
-      title="View Learning Progress"
-      subtitle={
-        studentName
-          ? `Mission progress and completed activities for ${studentName}`
-          : 'Select a student to inspect their learning progress'
-      }
-    >
-      {!studentName ? (
-        <p className="dq-empty">
-          Choose "View Progress" on any student above to inspect missions and
-          completed tasks.
-        </p>
-      ) : loading ? (
-        <p className="dq-muted">Loading learning progress...</p>
-      ) : !progress ? (
-        <p className="dq-empty">
-          No progress record found for {studentName} yet.
-        </p>
+    <section className="sheet pupil" aria-labelledby="pupil-name" aria-busy={loading}>
+      <header>
+        <h2 id="pupil-name">{student.name}</h2>
+        <p className="pupil-level">{student.learningLevel}</p>
+      </header>
+
+      {records.length === 0 ? (
+        <p>{student.name} has not started a mission yet.</p>
       ) : (
-        <div className="dq-stack">
-          <div className="dq-row">
-            <StatusBadge
-              label={`Total Points: ${progress.totalPoints}`}
-              tone="success"
-            />
-            <StatusBadge
-              label={`Completed Tasks: ${progress.completedTasks.length}`}
-              tone="info"
-            />
-            <StatusBadge
-              label={`Missions Tracked: ${progress.missions.length}`}
-              tone="neutral"
-            />
-          </div>
-
-          {progress.missions.length > 0 && (
-            <div className="dq-stack">
-              <strong>Mission Progress</strong>
-              <ul className="dq-list">
-                {progress.missions.map((mission) => (
-                  <li key={mission.missionID} className="dq-list__item">
-                    <div>
-                      <strong>{mission.missionTitle}</strong>
-                      <p className="dq-muted">
-                        {mission.completedTasksCount} task(s) •{' '}
-                        {mission.totalPoints} pts • Updated{' '}
-                        {mission.updatedAt.slice(0, 10)}
-                      </p>
-                    </div>
-                    <StatusBadge
-                      label={
-                        mission.status === 'completed'
-                          ? 'Completed'
-                          : 'In progress'
-                      }
-                      tone={
-                        mission.status === 'completed' ? 'success' : 'neutral'
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div className="dq-stack">
-            <strong>Completed Activities</strong>
-            {progress.completedTasks.length === 0 ? (
-              <p className="dq-empty">No completed activities recorded yet.</p>
-            ) : (
-              <ul className="dq-list">
-                {progress.completedTasks.map((task, index) => (
-                  <li key={`${task}-${index}`} className="dq-list__item">
-                    <span>{task}</span>
-                    <StatusBadge label="Completed" tone="success" />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
+        <p className="pupil-total">
+          <strong>{progress?.totalPoints ?? 0}</strong> points,{' '}
+          {countText(countFinished({ ...student, progress }), 'mission')} finished
+        </p>
       )}
-    </Card>
+
+      {children}
+
+      {records.length > 0 && (
+        <ul className="pupil-missions">
+          {missions.map((mission) => {
+            const record = records.find((item) => item.missionID === mission.missionID);
+            if (!record) return null;
+            return (
+              <li key={mission.missionID} data-light={getDayLight(mission.missionID)}>
+                <Picture name={mission.picture} />
+                <span>
+                  <strong>{mission.title}</strong>
+                  {describeMission(record, mission.steps)},{' '}
+                    {countText(record.totalPoints, 'point')}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {steps.length > 0 && (
+        <details>
+          <summary>
+            <Icon name="arrow" />
+            {countText(steps.length, 'finished step')}
+          </summary>
+          <ol>
+            {steps.map((step, index) => (
+              <li key={`${step}-${index}`}>{step}</li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </section>
   );
 }

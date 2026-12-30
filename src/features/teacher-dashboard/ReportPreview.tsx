@@ -1,62 +1,53 @@
-import { Button, Card, StatusBadge } from '../../components';
+import { Icon } from '../../components';
 import type { Report } from '../../types';
+import { countText, formatDay } from './classChart';
 
 interface ReportPreviewProps {
   reports: Report[];
   deletingReportId: number | null;
-  onDeleteReport?: (reportID: number) => void;
+  onDeleteReport: (reportID: number) => void;
 }
 
-export function ReportPreview({
-  reports,
-  deletingReportId,
-  onDeleteReport,
-}: ReportPreviewProps) {
+export function ReportPreview({ reports, deletingReportId, onDeleteReport }: ReportPreviewProps) {
   return (
-    <Card
-      title="Generated Reports"
-      subtitle="Evaluations saved from student progress records"
-    >
+    <section className="reports" aria-labelledby="reports-title">
+      <h2 id="reports-title">Saved reports</h2>
       {reports.length === 0 ? (
-        <p className="dq-empty">
-          No reports generated yet. Use "Generate Report" for a student above.
-        </p>
+        <p>No reports yet. Choose a student and generate one.</p>
       ) : (
-        <div className="dq-stack">
+        <ul>
           {reports.map((report) => {
             const isDeleting = deletingReportId === report.reportID;
-
             return (
-              <div key={report.reportID} className="dq-report-row">
-                <div>
-                  <strong>{report.studentName}</strong>
+              <li key={report.reportID}>
+                <details>
+                  <summary>
+                    <Icon name="arrow" />
+                    <strong>{report.studentName}</strong>
+                    <span>{formatDay(report.reportDate)}</span>
+                    <span>
+                      {countText(report.completedTasksCount, 'step')},{' '}
+                      {countText(report.totalPoints, 'point')}
+                    </span>
+                  </summary>
                   <p>{report.summary}</p>
-                  <small className="dq-muted">
-                    Report #{report.reportID} • Date: {report.reportDate}
-                  </small>
-                </div>
-
-                <div className="dq-row">
-                  <StatusBadge
-                    label={`${report.completedTasksCount} tasks`}
-                    tone="neutral"
-                  />
-                  <StatusBadge label={`${report.totalPoints} pts`} tone="success" />
-                  {onDeleteReport && (
-                    <Button
-                      variant="outline"
+                  <p className="reports-foot">
+                    <span>Report #{report.reportID}</span>
+                    <button
+                      type="button"
+                      className="dq-textlink"
                       disabled={isDeleting}
                       onClick={() => onDeleteReport(report.reportID)}
                     >
                       {isDeleting ? 'Deleting...' : 'Delete'}
-                    </Button>
-                  )}
-                </div>
-              </div>
+                    </button>
+                  </p>
+                </details>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </Card>
+    </section>
   );
 }

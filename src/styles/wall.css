@@ -1,0 +1,103 @@
+/*
+ * The teacher's pages: a classroom wall with paper taped to it. Quieter than the
+ * children's pages, but the same crayon. Used by the dashboard and Manage Students.
+ */
+[data-light='class'],
+.dq-shell:has(> .dq-main > [data-light='class']) {
+  --sky: #dcebd9;
+  --wax: #c6dfc6;
+  --ink: var(--cocoa);
+}
+
+.wall {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 88rem;
+  margin: 0 auto;
+  padding: 0.5rem var(--edge) 4rem;
+}
+
+.wall-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.75rem;
+}
+
+.wall-top h1 {
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.2;
+}
+
+.wall-top p {
+  flex: 1 1 18rem;
+  font-size: 1.125rem;
+}
+
+.wall-tools {
+  display: flex;
+  gap: 1.5rem;
+  margin-left: auto;
+}
+
+.wall-wait {
+  padding: 3rem 0;
+  font-size: 1.25rem;
+}
+
+.wall-sheets {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+  align-items: start;
+  gap: 1.75rem 2rem;
+}
+
+/* A sheet of paper, held up by tape. */
+.sheet {
+  position: relative;
+  display: grid;
+  gap: 1rem;
+  padding: 1rem 0.5rem 0.5rem;
+  border: 1.25rem solid transparent;
+  border-width: 1rem 1.25rem;
+  border-image: url(../assets/art/frame-paper.webp) 56 fill / 1.25rem stretch;
+}
+
+.sheet::before {
+  content: '';
+  position: absolute;
+  top: -1.625rem;
+  left: 50%;
+  width: 6.5rem;
+  height: 1.75rem;
+  background: var(--tape, #ffb3a3);
+  mask: url(../assets/art/panel.webp) 0 0 / 100% 100%;
+  translate: -50% 0;
+  rotate: -2deg;
+}
+
+.sheet h2 {
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+@media (max-width: 1150px) {
+  .wall-sheets {
+    grid-template-columns: minmax(0, 1fr) 17.25rem;
+    gap: 1.75rem 1rem;
+  }
+
+  .sheet {
+    padding-inline: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .wall-sheets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wall-tools {
+    margin-left: 0;
+  }
+}

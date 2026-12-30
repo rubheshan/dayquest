@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Button, Card, StatusBadge } from '../../components';
+import { Button } from '../../components';
 import { useAuth } from '../authentication';
 import {
   addToClass,
@@ -9,6 +9,8 @@ import {
   renameStudent,
   type StudentAccount,
 } from './studentAccountService';
+import '../../styles/wall.css';
+import './students.css';
 
 const LEVELS = ['beginner', 'intermediate'];
 
@@ -123,29 +125,30 @@ export function ManageStudentsPage() {
   const unassigned = students.filter((student) => student.teacherID === null);
 
   return (
-    <div className="dq-page">
-      <div className="dq-page__header">
+    <div className="wall" data-light="class">
+      <header className="wall-top">
         <h1>Manage Students</h1>
         <p>Add students to your class, edit their names and set their learning level.</p>
-      </div>
+      </header>
 
       {message && <div className="dq-feedback" role="status">{message}</div>}
       {error && <div className="dq-error" role="alert">{error}</div>}
 
       {loading ? (
-        <p className="dq-muted">Loading students...</p>
+        <p className="wall-wait">Loading students...</p>
       ) : (
-        <>
-          <Card title="My class" subtitle="Students assigned to you">
+        <div className="wall-sheets">
+          <section className="sheet" aria-labelledby="my-class">
+            <h2 id="my-class">My class</h2>
             {myStudents.length === 0 ? (
-              <p className="dq-empty">No students in your class yet.</p>
+              <p>No students in your class yet.</p>
             ) : (
-              <ul className="dq-list">
+              <ul className="roll">
                 {myStudents.map((student) => (
-                  <li key={student.id} className="dq-list__item">
+                  <li key={student.id}>
                     {editingID === student.id ? (
                       <form
-                        className="dq-row"
+                        className="roll-edit"
                         onSubmit={(event) => void handleRename(event, student)}
                       >
                         <label className="dq-field">
@@ -153,51 +156,57 @@ export function ManageStudentsPage() {
                           <input
                             value={newName}
                             maxLength={50}
+                            autoFocus
                             onChange={(event) => setNewName(event.target.value)}
                           />
                         </label>
                         <Button type="submit" disabled={busy}>Save</Button>
-                        <Button
-                          variant="outline"
+                        <button
+                          type="button"
+                          className="dq-textlink"
                           disabled={busy}
                           onClick={() => setEditingID(null)}
                         >
                           Cancel
-                        </Button>
+                        </button>
                       </form>
                     ) : (
                       <>
-                        <div>
+                        <div className="roll-name">
                           <strong>{student.name}</strong>
-                          <p className="dq-muted">{student.username}</p>
-                          <label>
-                            Learning level{' '}
-                            <select
-                              value={student.learningLevel}
-                              disabled={busy}
-                              onChange={(event) => handleLevel(student, event.target.value)}
-                            >
-                              {[...new Set([...LEVELS, student.learningLevel])].map((level) => (
-                                <option key={level} value={level}>{level}</option>
-                              ))}
-                            </select>
-                          </label>
+                          <span>{student.username}</span>
                         </div>
-                        <div className="dq-row">
-                          <Button
-                            variant="outline"
+                        <label className="roll-level">
+                          <span className="dq-sr">Learning level</span>
+                          <select
+                            value={student.learningLevel}
+                            disabled={busy}
+                            onChange={(event) => handleLevel(student, event.target.value)}
+                          >
+                            {[...new Set([...LEVELS, student.learningLevel])].map((level) => (
+                              <option key={level} value={level}>
+                                {level.charAt(0).toUpperCase() + level.slice(1)}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <div className="roll-actions">
+                          <button
+                            type="button"
+                            className="dq-textlink"
                             disabled={busy}
                             onClick={() => startEditing(student)}
                           >
                             Edit name
-                          </Button>
-                          <Button
-                            variant="outline"
+                          </button>
+                          <button
+                            type="button"
+                            className="dq-textlink"
                             disabled={busy}
                             onClick={() => handleRemove(student)}
                           >
                             Remove
-                          </Button>
+                          </button>
                         </div>
                       </>
                     )}
@@ -205,19 +214,19 @@ export function ManageStudentsPage() {
                 ))}
               </ul>
             )}
-          </Card>
+          </section>
 
-          <Card title="Students without a teacher" subtitle="Add them to your class">
+          <section className="sheet waiting" aria-labelledby="waiting">
+            <h2 id="waiting">Waiting for a class</h2>
             {unassigned.length === 0 ? (
-              <p className="dq-empty">Every student has a teacher.</p>
+              <p>Every student has a teacher.</p>
             ) : (
-              <ul className="dq-list">
+              <ul className="roll">
                 {unassigned.map((student) => (
-                  <li key={student.id} className="dq-list__item">
-                    <div>
+                  <li key={student.id}>
+                    <div className="roll-name">
                       <strong>{student.name}</strong>
-                      <p className="dq-muted">{student.username}</p>
-                      <StatusBadge label="No teacher" tone="warning" />
+                      <span>{student.username}</span>
                     </div>
                     <Button disabled={busy} onClick={() => handleAdd(student)}>
                       Add to my class
@@ -226,8 +235,8 @@ export function ManageStudentsPage() {
                 ))}
               </ul>
             )}
-          </Card>
-        </>
+          </section>
+        </div>
       )}
     </div>
   );

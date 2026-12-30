@@ -134,13 +134,34 @@ body::before {
 .dq-textlink {
   position: relative;
   min-height: 3rem;
-  padding: 0 2px;
+  padding: 0.5rem 2px;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
+}
+
+a.dq-textlink {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Inside a sentence there is no button height, so the stroke needs its own room. */
+p > a.dq-textlink {
+  display: inline-block;
+  min-height: 0;
+  padding-bottom: 0.25rem;
+}
+
+p > a.dq-textlink::after {
+  bottom: -2px;
+}
+
+.dq-textlink:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* Every underline and rule is one long crayon stroke. */
