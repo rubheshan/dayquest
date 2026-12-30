@@ -12,7 +12,7 @@ Maps to the Assignment 1 report: classes `User`, `Student` and `Teacher` (2.1), 
 | Change a learning level | Teacher | Same page |
 | Edit a name, remove from a class | Teacher | Same page, using `supabase/migrations/0004_manage_students.sql` |
 
-Every new account starts as a student. A teacher account is set up in the Supabase SQL Editor, so nobody can make themselves a teacher.
+Every new account starts as a student. A teacher account is set up in the Supabase SQL Editor, so nobody can make themselves a teacher. The login page has a student view and a teacher view, but the role always comes from the database.
 
 ## How it fits together
 
