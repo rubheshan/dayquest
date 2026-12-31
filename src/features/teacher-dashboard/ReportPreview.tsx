@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Button, Card, StatusBadge } from '../../components';
+import { Button, StatusBadge } from '../../components';
 import type { Report } from '../../types';
 import { formatReportText } from './reportSummary';
 
 interface ReportPreviewProps {
   reports: Report[];
   deletingReportId: number | null;
-  onDeleteReport?: (reportID: number) => void;
+  onDeleteReport: (reportID: number) => void;
 }
 
 function downloadReportText(report: Report) {
@@ -27,6 +27,20 @@ export function ReportPreview({
   onDeleteReport,
 }: ReportPreviewProps) {
   const [studentFilter, setStudentFilter] = useState('all');
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+
+  async function handleCopyReport(report: Report) {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(formatReportText(report));
+      setCopiedId(report.reportID);
+      window.setTimeout(() => {
+        setCopiedId((current) => (current === report.reportID ? null : current));
+      }, 2000);
+    } catch {
+      // Ignore clipboard permission errors in restricted environments
+    }
+  }
 
   const studentNames = [...new Set(reports.map((r) => r.studentName))];
   const visibleReports =
@@ -35,40 +49,41 @@ export function ReportPreview({
       : reports.filter((report) => report.studentName === studentFilter);
 
   return (
-    <Card
-      title="Generated Reports"
-      subtitle="Saved evaluations ready to review, download, or print for parents and PPDK records"
-    >
-      {reports.length > 0 && (
-        <div className="dq-row dq-row--between">
-          <label className="dq-field">
-            Filter reports by student
-            <select
-              className="dq-tr-select"
-              value={studentFilter}
-              onChange={(event) => setStudentFilter(event.target.value)}
-            >
-              <option value="all">All students ({reports.length})</option>
-              {studentNames.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+    <section className="reports" aria-labelledby="reports-heading">
+      <div className="dq-row dq-row--between">
+        <h2 id="reports-heading">Generated Reports</h2>
 
-          <Button
-            variant="outline"
-            onClick={() => {
-              if (typeof window !== 'undefined' && window.print) {
-                window.print();
-              }
-            }}
-          >
-            Print Reports
-          </Button>
-        </div>
-      )}
+        {reports.length > 0 && (
+          <div className="dq-row">
+            <label className="dq-field">
+              <span className="dq-sr">Filter reports by student</span>
+              <select
+                className="dq-tr-select"
+                value={studentFilter}
+                onChange={(event) => setStudentFilter(event.target.value)}
+              >
+                <option value="all">All students ({reports.length})</option>
+                {studentNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (typeof window !== 'undefined' && window.print) {
+                  window.print();
+                }
+              }}
+            >
+              Print Reports
+            </Button>
+          </div>
+        )}
+      </div>
 
       {reports.length === 0 ? (
         <p className="dq-empty">
@@ -80,14 +95,13 @@ export function ReportPreview({
         <div className="dq-stack">
           {visibleReports.map((report) => {
             const isDeleting = deletingReportId === report.reportID;
-
             return (
               <article key={report.reportID} className="dq-tr-report-card">
                 <div className="dq-tr-report-head">
                   <div>
                     <strong>{report.studentName}</strong>
                     <p className="dq-muted">
-                      Report #{report.reportID} • Date: {report.reportDate}
+                      Report #{report.reportID}, {report.reportDate}
                     </p>
                   </div>
 
@@ -108,25 +122,29 @@ export function ReportPreview({
                 <div className="dq-tr-report-actions">
                   <Button
                     variant="outline"
+                    onClick={() => void handleCopyReport(report)}
+                  >
+                    {copiedId === report.reportID ? 'Copied!' : 'Copy Summary'}
+                  </Button>
+                  <Button
+                    variant="outline"
                     onClick={() => downloadReportText(report)}
                   >
                     Download (.txt)
                   </Button>
-                  {onDeleteReport && (
-                    <Button
-                      variant="outline"
-                      disabled={isDeleting}
-                      onClick={() => onDeleteReport(report.reportID)}
-                    >
-                      {isDeleting ? 'Deleting...' : 'Delete'}
-                    </Button>
-                  )}
+                  <Button
+                    variant="outline"
+                    disabled={isDeleting}
+                    onClick={() => onDeleteReport(report.reportID)}
+                  >
+                    {isDeleting ? 'Deleting...' : 'Delete'}
+                  </Button>
                 </div>
               </article>
             );
           })}
         </div>
       )}
-    </Card>
+    </section>
   );
 }

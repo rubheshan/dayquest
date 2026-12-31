@@ -1,178 +1,113 @@
-import { useState, type FormEvent } from 'react';
-import { Button, Card, StatusBadge } from '../../components';
+import type { ReactNode } from 'react';
+import { Icon, Picture } from '../../components';
 import { getArt } from '../../components/art';
+import { getDayLight } from '../../components/dayLight';
 import type { Progress, StudentPerformance } from '../../types';
+import {
+  countFinished,
+  countText,
+  describeMission,
+  type ChartMission,
+} from './classChart';
 import type { StudentBadgeRecord } from './teacherReportingRepository';
 
 interface StudentProgressPanelProps {
-  student: StudentPerformance | null;
+  student: StudentPerformance;
   progress: Progress | null;
-  badges: StudentBadgeRecord[];
+  missions: ChartMission[];
+  badges?: StudentBadgeRecord[];
   loading: boolean;
-  generating: boolean;
-  onGenerateReportWithNote: (
-    student: StudentPerformance,
-    note: string,
-  ) => Promise<void>;
+  /** Report button, note input, and status messages. */
+  children: ReactNode;
 }
 
+/** One child's page: what they have done, their earned badges, and the report for it. */
 export function StudentProgressPanel({
   student,
   progress,
-  badges,
+  missions,
+  badges = [],
   loading,
-  generating,
-  onGenerateReportWithNote,
+  children,
 }: StudentProgressPanelProps) {
-  const [teacherNote, setTeacherNote] = useState('');
+  const records = progress?.missions ?? [];
+  const steps = progress?.completedTasks ?? [];
   const starArt = getArt('star');
 
-  async function handleSaveReport(event: FormEvent) {
-    event.preventDefault();
-    if (!student) return;
-    await onGenerateReportWithNote(student, teacherNote);
-    setTeacherNote('');
-  }
-
   return (
-    <Card
-      title="View Learning Progress"
-      subtitle={
-        student
-          ? `Detailed missions, badges, and completed activities for ${student.name}`
-          : 'Select a student to inspect their learning progress'
-      }
+    <section
+      className="sheet pupil"
+      aria-labelledby="pupil-name"
+      aria-busy={loading}
     >
-      {!student ? (
-        <p className="dq-empty">
-          Choose "View Progress" on any student above to inspect missions,
-          badges, completed tasks, and write a teacher note.
-        </p>
-      ) : loading ? (
-        <p className="dq-muted">Loading learning progress...</p>
+      <header>
+        <h2 id="pupil-name">{student.name}</h2>
+        <p className="pupil-level">{student.learningLevel}</p>
+      </header>
+
+      {records.length === 0 ? (
+        <p>{student.name} has not started a mission yet.</p>
       ) : (
-        <div className="dq-stack">
-          <div className="dq-row">
-            <StatusBadge
-              label={`Total Points: ${progress?.totalPoints ?? 0}`}
-              tone="success"
-            />
-            <StatusBadge
-              label={`Completed Tasks: ${progress?.completedTasks.length ?? 0}`}
-              tone="info"
-            />
-            <StatusBadge
-              label={`Missions Tracked: ${progress?.missions.length ?? 0}`}
-              tone="neutral"
-            />
-            <StatusBadge
-              label={`Badges Earned: ${badges.length}`}
-              tone="neutral"
-            />
-          </div>
+        <p className="pupil-total">
+          <strong>{progress?.totalPoints ?? 0}</strong> points,{' '}
+          {countText(countFinished({ ...student, progress }), 'mission')}{' '}
+          finished
+        </p>
+      )}
 
-          <div className="dq-stack">
-            <h3 className="dq-tr-subhead">Earned Badges</h3>
-            {badges.length === 0 ? (
-              <p className="dq-empty">No badges earned yet.</p>
-            ) : (
-              <div className="dq-tr-badges">
-                {badges.map((item, idx) => (
-                  <span
-                    key={`${item.badge}-${item.earnedAt}-${idx}`}
-                    className="dq-tr-badge-chip"
-                  >
-                    {starArt && <img src={starArt} alt="" />}
-                    <span>{item.badge}</span>
-                    <span className="dq-muted">+{item.points} pts</span>
-                  </span>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {!progress ? (
-            <p className="dq-empty">
-              No mission progress record found for {student.name} yet.
-            </p>
-          ) : (
-            <>
-              {progress.missions.length > 0 && (
-                <div className="dq-stack">
-                  <h3 className="dq-tr-subhead">Mission Progress</h3>
-                  <ul className="dq-list">
-                    {progress.missions.map((mission) => (
-                      <li key={mission.missionID} className="dq-list__item">
-                        <div>
-                          <strong>{mission.missionTitle}</strong>
-                          <p className="dq-muted">
-                            {mission.completedTasksCount} task(s) •{' '}
-                            {mission.totalPoints} pts • Updated{' '}
-                            {mission.updatedAt.slice(0, 10)}
-                          </p>
-                        </div>
-                        <StatusBadge
-                          label={
-                            mission.status === 'completed'
-                              ? 'Completed'
-                              : 'In progress'
-                          }
-                          tone={
-                            mission.status === 'completed'
-                              ? 'success'
-                              : 'neutral'
-                          }
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              <div className="dq-stack">
-                <h3 className="dq-tr-subhead">Completed Activities</h3>
-                {progress.completedTasks.length === 0 ? (
-                  <p className="dq-empty">
-                    No completed activities recorded yet.
-                  </p>
-                ) : (
-                  <ul className="dq-list">
-                    {progress.completedTasks.map((task, index) => (
-                      <li key={`${task}-${index}`} className="dq-list__item">
-                        <span>{task}</span>
-                        <StatusBadge label="Completed" tone="success" />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </>
-          )}
-
-          <form
-            className="dq-tr-composer"
-            onSubmit={(event) => void handleSaveReport(event)}
-          >
-            <label className="dq-field">
-              Teacher observation note for {student.name} (optional)
-              <textarea
-                className="dq-tr-textarea"
-                value={teacherNote}
-                maxLength={240}
-                placeholder="e.g. Completed morning routine independently; practice hand-washing steps next session."
-                onChange={(event) => setTeacherNote(event.target.value)}
-              />
-            </label>
-            <div className="dq-row">
-              <Button type="submit" variant="primary" disabled={generating}>
-                {generating
-                  ? 'Saving report...'
-                  : `Generate Report for ${student.name}`}
-              </Button>
-            </div>
-          </form>
+      {badges.length > 0 && (
+        <div className="dq-tr-badges" aria-label="Earned badges">
+          {badges.map((item, idx) => (
+            <span
+              key={`${item.badge}-${item.earnedAt}-${idx}`}
+              className="dq-tr-badge-chip"
+            >
+              {starArt && <img src={starArt} alt="" />}
+              <span>{item.badge}</span>
+            </span>
+          ))}
         </div>
       )}
-    </Card>
+
+      {children}
+
+      {records.length > 0 && (
+        <ul className="pupil-missions">
+          {missions.map((mission) => {
+            const record = records.find(
+              (item) => item.missionID === mission.missionID,
+            );
+            if (!record) return null;
+            return (
+              <li
+                key={mission.missionID}
+                data-light={getDayLight(mission.missionID)}
+              >
+                <Picture name={mission.picture} />
+                <span>
+                  <strong>{mission.title}</strong>
+                  {describeMission(record, mission.steps)},{' '}
+                  {countText(record.totalPoints, 'point')}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {steps.length > 0 && (
+        <details>
+          <summary>
+            <Icon name="arrow" />
+            {countText(steps.length, 'finished step')}
+          </summary>
+          <ol>
+            {steps.map((step, index) => (
+              <li key={`${step}-${index}`}>{step}</li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </section>
   );
 }

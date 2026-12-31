@@ -18,37 +18,62 @@
 .dq-tr-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 1.25rem;
+  gap: 1.5rem 1.25rem;
+  padding-top: 0.5rem;
 }
 
+/* Hand-drawn paper index cards taped to the classroom wall, matching .sheet. */
 .dq-tr-stat {
   position: relative;
   display: grid;
-  gap: 0.35rem;
-  padding: 1.25rem 1.35rem 1.15rem;
-  background: #fffdf6;
-  border: 2.5px solid #e4d4be;
-  border-radius: 1.25rem 1rem 1.35rem 0.95rem;
+  align-content: start;
+  gap: 0.2rem;
+  padding: 0.65rem 0.5rem 0.35rem;
+  border: 1rem solid transparent;
+  border-width: 0.85rem 1rem;
+  border-image: url(../../assets/art/frame-paper.webp) 56 fill / 1rem stretch;
+  background: none;
+}
+
+.dq-tr-stat::before {
+  content: '';
+  position: absolute;
+  top: -1.4rem;
+  left: 50%;
+  width: 5rem;
+  height: 1.35rem;
+  background: var(--tape, var(--yellow));
+  mask: url(../../assets/art/panel.webp) 0 0 / 100% 100%;
+  translate: -50% 0;
+  rotate: -2deg;
 }
 
 .dq-tr-stat--sun {
-  background: color-mix(in srgb, var(--yellow) 28%, #fffdf6);
-  border-color: #e6bf52;
+  --tape: #ffd75e;
 }
 
 .dq-tr-stat--mint {
-  background: #f2f9ef;
-  border-color: #c2dec0;
+  --tape: #b8deb3;
+}
+
+.dq-tr-stat--mint::before {
+  rotate: 1.5deg;
 }
 
 .dq-tr-stat--sky {
-  background: #eef6fd;
-  border-color: #bfd7ee;
+  --tape: #a9d3f2;
+}
+
+.dq-tr-stat--sky::before {
+  rotate: -1.5deg;
 }
 
 .dq-tr-stat--coral {
-  background: #fff2ee;
-  border-color: #efc0b3;
+  --tape: #ffb3a3;
+}
+
+.dq-tr-stat--coral::before {
+  rotate: 2deg;
 }
 
 .dq-tr-stat__label {
@@ -58,9 +83,9 @@
 }
 
 .dq-tr-stat__value {
-  font-size: 2.65rem;
+  font-size: 2.5rem;
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.08;
   color: var(--cocoa);
 }
 
@@ -98,17 +123,15 @@
 
 .dq-tr-bar {
   width: 100%;
-  height: 0.85rem;
-  border-radius: 999px;
-  background: #f1e6d6;
-  border: 2px solid #d9c6ad;
+  height: 1rem;
+  background: #ede1ce;
+  mask: url(../../assets/art/panel.webp) 0 0 / 100% 100%;
   overflow: hidden;
 }
 
 .dq-tr-bar__fill {
   height: 100%;
   min-width: 0;
-  border-radius: 999px;
   background: var(--yellow);
   transition: width 0.25s ease;
 }
@@ -121,109 +144,73 @@
 .dq-tr-toolbar {
   display: grid;
   grid-template-columns: minmax(200px, 1.4fr) repeat(2, minmax(150px, 1fr));
-  gap: 0.875rem 1rem;
+  gap: 0.75rem 1rem;
   align-items: end;
 }
 
+/* Matches .dq-field input hand-drawn crayon outline */
 .dq-tr-select {
   width: 100%;
-  min-height: 3.25rem;
-  padding: 0.45rem 0.75rem;
-  border: 2.5px solid #d6c3aa;
-  border-radius: 0.9rem;
-  background: #fffdf6;
+  min-height: 3.75rem;
+  padding: 0 0.25rem 2px;
+  border: 0.75rem solid transparent;
+  border-width: 0.5rem 0.75rem;
+  border-image: url(../../assets/art/button-paper.webp) 60 72 fill / 0.75rem 0.9375rem stretch;
+  background: none;
   color: var(--cocoa);
   font: inherit;
-  font-size: 1rem;
+  font-size: 1.0625rem;
+  cursor: pointer;
 }
 
-/* Student performance row */
-.dq-tr-student-main {
-  display: grid;
-  gap: 0.45rem;
-  flex: 1 1 280px;
-}
-
-.dq-tr-student-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.dq-tr-avatar {
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border-radius: 50%;
-  background: var(--yellow);
-  border: 2px solid var(--cocoa);
-  font-weight: 700;
-  font-size: 1.05rem;
-  flex: none;
-}
-
-.dq-tr-mini-bar {
-  max-width: 15rem;
-}
-
-/* Badges shelf in progress panel */
+/* Badges shelf in progress panel — matches .dq-badge--success crayon mask */
 .dq-tr-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
+  gap: 0.5rem;
 }
 
 .dq-tr-badge-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.35rem 0.8rem;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--yellow) 36%, #fffdf6);
-  border: 2px solid #e6bf52;
+  gap: 0.4rem;
+  padding: 0.25rem 0.85rem 0.35rem;
+  background: var(--yellow);
+  mask: url(../../assets/art/panel.webp) 0 0 / 100% 100%;
   font-size: 0.92rem;
   font-weight: 700;
 }
 
 .dq-tr-badge-chip img {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.25rem;
+  height: 1.25rem;
   object-fit: contain;
 }
 
-/* Quick report composer inside progress panel */
-.dq-tr-composer {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1.15rem 1.25rem;
-  background: #fffdf6;
-  border: 2.5px dashed #d6c3aa;
-  border-radius: 1.1rem;
-}
-
+/* Observation note textarea — matches crayon paper input */
 .dq-tr-textarea {
   width: 100%;
-  min-height: 4.25rem;
-  padding: 0.65rem 0.85rem;
-  border: 2.5px solid #d6c3aa;
-  border-radius: 0.9rem;
-  background: #ffffff;
+  min-height: 4.5rem;
+  padding: 0.25rem;
+  border: 0.75rem solid transparent;
+  border-width: 0.5rem 0.75rem;
+  border-image: url(../../assets/art/button-paper.webp) 60 72 fill / 0.75rem 0.9375rem stretch;
+  background: none;
   color: var(--cocoa);
   font: inherit;
   font-size: 1rem;
   resize: vertical;
 }
 
-/* Report card styling */
+/* Report card — hand-drawn paper frame */
 .dq-tr-report-card {
   display: grid;
   gap: 0.75rem;
-  padding: 1.15rem 1.25rem;
-  background: #fffdf6;
-  border: 2.5px solid #e4d4be;
-  border-radius: 1.15rem;
+  padding: 0.65rem 0.5rem 0.45rem;
+  border: 1rem solid transparent;
+  border-width: 0.85rem 1rem;
+  border-image: url(../../assets/art/frame-paper.webp) 56 fill / 1rem stretch;
+  background: none;
 }
 
 .dq-tr-report-head {
@@ -249,14 +236,13 @@
 
 @media print {
   .dq-header,
-  .dq-tr-hero__actions,
+  .wall-tools,
   .dq-tr-toolbar,
-  .dq-tr-composer,
   .dq-tr-report-actions button {
     display: none !important;
   }
 
-  .dq-page {
+  .wall {
     padding: 0;
   }
 }

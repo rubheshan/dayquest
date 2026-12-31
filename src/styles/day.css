@@ -1175,10 +1175,22 @@
   position: relative;
   display: grid;
   align-content: start;
-  gap: 1.5rem;
+  gap: 1.125rem;
   width: min(40%, 26.875rem);
   margin-left: var(--edge);
-  padding: 2vh 0 2.5rem;
+  padding: 1vh 0 1rem;
+}
+
+/*
+ * The whole login fits on one screen, so nothing needs scrolling to. Every size
+ * here is in rem, so a shorter screen makes all of it a little smaller.
+ */
+html:has(.dq-enter) {
+  font-size: clamp(12px, min(7.5px + 0.78vw, 2.45vh), 28px);
+}
+
+html:has(.dq-enter--signup) {
+  font-size: clamp(12px, min(7.5px + 0.78vw, 2.15vh), 28px);
 }
 
 /* The child is taller than the usual objects, so the sun moves over. */
@@ -1198,18 +1210,23 @@
 
 .dq-enter h1 {
   width: 128%;
-  font-size: clamp(2.5rem, 5vw, 4.25rem);
+  font-size: 2.75rem;
   line-height: 1.06;
   text-wrap: balance;
 }
 
 .dq-enter form {
   display: grid;
-  gap: 1rem;
+  gap: 0.75rem;
+}
+
+.dq-enter .dq-field input {
+  min-height: 3.25rem;
 }
 
 .dq-enter form .dq-go {
-  margin-top: 8px;
+  min-height: 4rem;
+  margin-top: 0.5rem;
 }
 
 .dq-enter .dq-textlink {
@@ -1221,7 +1238,27 @@
     width: auto;
     max-width: 35rem;
     margin: 0 var(--edge);
-    padding-bottom: 46vh;
+    padding-bottom: 18vh; /* The picture stands here. */
+  }
+
+  .dq-enter--signup .dq-enter__words {
+    padding-bottom: 6vh;
+  }
+
+  .dq-enter .dq-scene__objects {
+    width: min(46vw, 20.5vh);
+  }
+
+  .dq-enter--signup .dq-scene__objects {
+    width: min(34vw, 15vh);
+  }
+
+  html:has(.dq-enter) {
+    font-size: clamp(13px, 1.8vh, 24px);
+  }
+
+  html:has(.dq-enter--signup) {
+    font-size: clamp(13px, 1.6vh, 24px);
   }
 
   .dq-enter h1 {
@@ -1229,9 +1266,9 @@
   }
 
   .dq-enter .dq-scene__sun {
-    left: 82%;
+    left: 16%;
     top: auto;
-    bottom: 38vh;
-    width: min(20vw, 13vh);
+    bottom: 6rem; /* Coming up from behind the hill. */
+    width: min(20vw, 9vh);
   }
 }

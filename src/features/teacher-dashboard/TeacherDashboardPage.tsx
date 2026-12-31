@@ -1,12 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Card } from '../../components';
+import { Link } from 'react-router-dom';
+import { Button } from '../../components';
 import { useAuth } from '../authentication';
-import type { Progress, Report, StudentPerformance } from '../../types';
+import { viewMissions } from '../missions/missionService';
+import type { Mission, Progress, Report, StudentPerformance } from '../../types';
+import {
+  countFinished,
+  countText,
+  getChartMissions,
+  hasStarted,
+} from './classChart';
 import { ClassInsightsCard } from './ClassInsightsCard';
 import { ReportPreview } from './ReportPreview';
 import { StudentPerformanceList } from './StudentPerformanceList';
 import { StudentProgressPanel } from './StudentProgressPanel';
-import { computeClassInsights, toCsv } from './reportSummary';
+import { computeClassInsights, getStudentStatus, toCsv } from './reportSummary';
 import type { StudentBadgeRecord } from './teacherReportingRepository';
 import {
   deleteReport,
@@ -14,6 +22,8 @@ import {
   viewDashboard,
   viewStudentDetails,
 } from './teacherService';
+import '../../styles/wall.css';
+import './dashboard.css';
 import './teacherDashboard.css';
 
 function downloadCsv(text: string) {
@@ -35,7 +45,12 @@ export function TeacherDashboardPage() {
   const [badgesByStudent, setBadgesByStudent] = useState<
     Record<string, StudentBadgeRecord[]>
   >({});
+  const [missions, setMissions] = useState<Mission[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
+  const [search, setSearch] = useState('');
+  const [levelFilter, setLevelFilter] = useState('all');
+  const [sortBy, setSortBy] = useState<'name' | 'points' | 'support'>('name');
+  const [teacherNote, setTeacherNote] = useState('');
   const [selectedStudent, setSelectedStudent] =
     useState<StudentPerformance | null>(null);
   const [selectedProgress, setSelectedProgress] = useState<Progress | null>(
@@ -50,24 +65,31 @@ export function TeacherDashboardPage() {
     null,
   );
   const [deletingReportId, setDeletingReportId] = useState<number | null>(null);
-  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [reportMessage, setReportMessage] = useState<string | null>(null);
+  const [deleteMessage, setDeleteMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const latestSelection = useRef<string | null>(null);
+  const pupilRef = useRef<HTMLDivElement>(null);
 
   const handleRefresh = useCallback(async () => {
     setLoadingDashboard(true);
     setErrorMessage(null);
-    setStatusMessage(null);
+    setReportMessage(null);
+    setDeleteMessage(null);
     latestSelection.current = null;
     setSelectedStudent(null);
     setSelectedProgress(null);
     setSelectedBadges([]);
 
     try {
-      const data = await viewDashboard();
+      const [data, missionList] = await Promise.all([
+        viewDashboard(),
+        viewMissions(),
+      ]);
       setStudents(data.students);
       setBadgesByStudent(data.badgesByStudent);
+      setMissions(missionList);
       setReports(data.reports);
     } catch (err) {
       setErrorMessage(
@@ -83,11 +105,12 @@ export function TeacherDashboardPage() {
   useEffect(() => {
     let active = true;
 
-    viewDashboard()
-      .then((data) => {
+    Promise.all([viewDashboard(), viewMissions()])
+      .then(([data, missionList]) => {
         if (!active) return;
         setStudents(data.students);
         setBadgesByStudent(data.badgesByStudent);
+        setMissions(missionList);
         setReports(data.reports);
       })
       .catch((err: unknown) => {
@@ -112,8 +135,18 @@ export function TeacherDashboardPage() {
   async function handleSelectStudent(student: StudentPerformance) {
     latestSelection.current = student.studentID;
     setSelectedStudent(student);
+    setSelectedProgress(student.progress);
+    setSelectedBadges(badgesByStudent[student.studentID] ?? []);
+    setTeacherNote('');
     setLoadingProgress(true);
     setErrorMessage(null);
+    setReportMessage(null);
+
+    // On a narrow screen the student's page is under the chart.
+    const pupil = pupilRef.current;
+    if (pupil && pupil.getBoundingClientRect().top > window.innerHeight * 0.7) {
+      pupil.scrollIntoView({ behavior: 'smooth' });
+    }
 
     try {
       const details = await viewStudentDetails(student.studentID);
@@ -127,8 +160,6 @@ export function TeacherDashboardPage() {
           ? err.message
           : 'Unable to load student learning progress.',
       );
-      setSelectedProgress(student.progress);
-      setSelectedBadges(badgesByStudent[student.studentID] ?? []);
     } finally {
       if (latestSelection.current === student.studentID) {
         setLoadingProgress(false);
@@ -138,19 +169,20 @@ export function TeacherDashboardPage() {
 
   async function handleGenerateReport(
     student: StudentPerformance,
-    teacherNote?: string,
+    note?: string,
   ) {
     setGeneratingStudentId(student.studentID);
     setErrorMessage(null);
-    setStatusMessage(null);
+    setReportMessage(null);
 
     try {
       const createdReport = await generateReport(student, teacherID, {
-        teacherNote,
+        teacherNote: note,
         earnedBadgesCount: badgesByStudent[student.studentID]?.length ?? 0,
       });
       setReports((prev) => [createdReport, ...prev]);
-      setStatusMessage(`Report generated for ${student.name}.`);
+      setReportMessage(`Report generated for ${student.name}.`);
+      setTeacherNote('');
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Unable to generate report.',
@@ -163,12 +195,12 @@ export function TeacherDashboardPage() {
   async function handleDeleteReport(reportID: number) {
     setDeletingReportId(reportID);
     setErrorMessage(null);
-    setStatusMessage(null);
+    setDeleteMessage(null);
 
     try {
       await deleteReport(reportID);
       setReports((prev) => prev.filter((item) => item.reportID !== reportID));
-      setStatusMessage(`Report #${reportID} deleted.`);
+      setDeleteMessage(`Report #${reportID} deleted.`);
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : 'Unable to delete report.',
@@ -178,65 +210,99 @@ export function TeacherDashboardPage() {
     }
   }
 
-  const classStudents = students.filter(
-    (student) => student.teacherID !== null && student.teacherID === teacherID,
-  );
-  const unassignedCount = students.filter(
-    (student) => student.teacherID === null,
-  ).length;
+  const classStudents = students
+    .filter(
+      (student) => student.teacherID !== null && student.teacherID === teacherID,
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const waiting = students.filter((student) => student.teacherID === null).length;
+
+  const levels = [...new Set(classStudents.map((s) => s.learningLevel))];
+  const supportRank = { needs_support: 0, in_progress: 1, on_track: 2 };
+
+  const query = search.trim().toLowerCase();
+  const shown = classStudents
+    .filter((student) => {
+      if (levelFilter !== 'all' && student.learningLevel !== levelFilter) {
+        return false;
+      }
+      if (!query) return true;
+      return (
+        student.name.toLowerCase().includes(query) ||
+        student.learningLevel.toLowerCase().includes(query)
+      );
+    })
+    .sort((a, b) => {
+      if (sortBy === 'points') {
+        return (b.progress?.totalPoints ?? 0) - (a.progress?.totalPoints ?? 0);
+      }
+      if (sortBy === 'support') {
+        return (
+          supportRank[getStudentStatus(a)] - supportRank[getStudentStatus(b)]
+        );
+      }
+      return a.name.localeCompare(b.name);
+    });
 
   const insights = computeClassInsights(classStudents);
-  const totalCompletedTasks = classStudents.reduce(
+  const totalTasks = classStudents.reduce(
     (sum, student) => sum + (student.progress?.completedTasks.length ?? 0),
     0,
   );
-  const totalCompletedMissions = classStudents.reduce(
-    (sum, student) =>
-      sum +
-      (student.progress?.missions.filter((m) => m.status === 'completed')
-        .length ?? 0),
-    0,
-  );
-  const totalBadgesEarned = classStudents.reduce(
+  const totalBadges = classStudents.reduce(
     (sum, student) => sum + (badgesByStudent[student.studentID]?.length ?? 0),
     0,
   );
+  const finished = classStudents.reduce(
+    (sum, student) => sum + countFinished(student),
+    0,
+  );
+  const notStarted = classStudents.filter((student) => !hasStarted(student));
+
+  const chartMissions = getChartMissions(missions, classStudents);
+  const pupil = selectedStudent ?? classStudents[0];
+  const pupilProgress = selectedStudent
+    ? selectedProgress
+    : (pupil?.progress ?? null);
+  const pupilBadges = selectedStudent
+    ? selectedBadges
+    : pupil
+      ? (badgesByStudent[pupil.studentID] ?? [])
+      : [];
 
   return (
-    <div className="dq-page">
-      <div className="dq-tr-hero">
-        <div className="dq-page__header">
-          <h1>Teacher Dashboard</h1>
+    <div className="wall" data-light="class">
+      <header className="wall-top">
+        <h1>Teacher Dashboard</h1>
+        {!loadingDashboard && classStudents.length > 0 && (
           <p>
-            Monitor class performance, inspect student missions and badges, and
-            generate progress reports.
+            {countText(classStudents.length, 'student')},{' '}
+            {countText(finished, 'mission')} finished.
+            {notStarted.length === 1 &&
+              ` ${notStarted[0].name} has not started yet.`}
+            {notStarted.length > 1 &&
+              ` ${notStarted.length} have not started yet.`}
           </p>
-        </div>
-
-        <div className="dq-tr-hero__actions">
-          <Button
-            variant="outline"
+        )}
+        <div className="wall-tools">
+          <button
+            type="button"
+            className="dq-textlink"
             disabled={loadingDashboard || classStudents.length === 0}
             onClick={() => downloadCsv(toCsv(classStudents))}
           >
             Download CSV
-          </Button>
-
-          <Button
-            variant="outline"
+          </button>
+          <button
+            type="button"
+            className="dq-textlink"
             disabled={loadingDashboard}
             onClick={() => void handleRefresh()}
           >
             {loadingDashboard ? 'Refreshing...' : 'Refresh'}
-          </Button>
+          </button>
         </div>
-      </div>
-
-      {statusMessage && (
-        <div className="dq-feedback" role="status">
-          {statusMessage}
-        </div>
-      )}
+      </header>
 
       {errorMessage && (
         <div className="dq-error" role="alert">
@@ -244,80 +310,182 @@ export function TeacherDashboardPage() {
         </div>
       )}
 
-      <div className="dq-tr-stats">
-        <div className="dq-tr-stat dq-tr-stat--sun">
-          <span className="dq-tr-stat__label">Students Monitored</span>
-          <span className="dq-tr-stat__value">{classStudents.length}</span>
-          <span className="dq-tr-stat__hint">
-            {insights.activeStudentsCount} active in missions
-          </span>
-        </div>
-
-        <div className="dq-tr-stat dq-tr-stat--mint">
-          <span className="dq-tr-stat__label">Average Points</span>
-          <span className="dq-tr-stat__value">{insights.averagePoints}</span>
-          <span className="dq-tr-stat__hint">
-            {totalCompletedTasks} tasks • {totalBadgesEarned} badges
-          </span>
-        </div>
-
-        <div className="dq-tr-stat dq-tr-stat--sky">
-          <span className="dq-tr-stat__label">Completed Missions</span>
-          <span className="dq-tr-stat__value">{totalCompletedMissions}</span>
-          <span className="dq-tr-stat__hint">
-            {insights.studentsNeedingSupport.length} need support
-          </span>
-        </div>
-
-        <div className="dq-tr-stat dq-tr-stat--coral">
-          <span className="dq-tr-stat__label">Generated Reports</span>
-          <span className="dq-tr-stat__value">{reports.length}</span>
-          <span className="dq-tr-stat__hint">Saved to PPDK records</span>
-        </div>
-      </div>
-
       {loadingDashboard ? (
-        <Card title="Loading Dashboard">
-          <p className="dq-muted">
-            Retrieving student performance, badges, and reports...
-          </p>
-        </Card>
+        <p className="wall-wait">Getting your class ready...</p>
       ) : (
         <>
-          <ClassInsightsCard
-            students={classStudents}
-            onSelectStudent={(student) => void handleSelectStudent(student)}
-          />
+          <div className="dq-tr-stats" aria-label="Class summary metrics">
+            <div className="dq-tr-stat dq-tr-stat--sun">
+              <span className="dq-tr-stat__label">Students Monitored</span>
+              <span className="dq-tr-stat__value">{classStudents.length}</span>
+              <span className="dq-tr-stat__hint">
+                {insights.activeStudentsCount} active in missions
+              </span>
+            </div>
 
-          <StudentPerformanceList
-            students={classStudents}
-            badgesByStudent={badgesByStudent}
-            unassignedCount={unassignedCount}
-            selectedStudentId={selectedStudent?.studentID ?? null}
-            generatingStudentId={generatingStudentId}
-            onSelectStudent={(student) => void handleSelectStudent(student)}
-            onGenerateReport={(student) => void handleGenerateReport(student)}
-          />
+            <div className="dq-tr-stat dq-tr-stat--mint">
+              <span className="dq-tr-stat__label">Average Points</span>
+              <span className="dq-tr-stat__value">{insights.averagePoints}</span>
+              <span className="dq-tr-stat__hint">
+                {countText(totalTasks, 'task')}, {countText(totalBadges, 'badge')}
+              </span>
+            </div>
 
-          <StudentProgressPanel
-            student={selectedStudent}
-            progress={selectedProgress}
-            badges={selectedBadges}
-            loading={loadingProgress}
-            generating={
-              selectedStudent !== null &&
-              generatingStudentId === selectedStudent.studentID
-            }
-            onGenerateReportWithNote={(student, note) =>
-              handleGenerateReport(student, note)
-            }
-          />
+            <div className="dq-tr-stat dq-tr-stat--sky">
+              <span className="dq-tr-stat__label">Missions Finished</span>
+              <span className="dq-tr-stat__value">{finished}</span>
+              <span className="dq-tr-stat__hint">
+                {insights.studentsNeedingSupport.length}{' '}
+                {insights.studentsNeedingSupport.length === 1
+                  ? 'needs support'
+                  : 'need support'}
+              </span>
+            </div>
 
-          <ReportPreview
-            reports={reports}
-            deletingReportId={deletingReportId}
-            onDeleteReport={(id) => void handleDeleteReport(id)}
-          />
+            <div className="dq-tr-stat dq-tr-stat--coral">
+              <span className="dq-tr-stat__label">Generated Reports</span>
+              <span className="dq-tr-stat__value">{reports.length}</span>
+              <span className="dq-tr-stat__hint">Saved to PPDK records</span>
+            </div>
+          </div>
+
+          <div className="wall-sheets">
+            <section className="sheet class-sheet" aria-labelledby="class-title">
+              {classStudents.length === 0 ? (
+                <>
+                  <h2 id="class-title">Class chart</h2>
+                  <p>No students are in your class yet.</p>
+                </>
+              ) : (
+                <>
+                  <div className="dq-tr-toolbar">
+                    <label className="dq-field">
+                      <span className="dq-sr">Find a student</span>
+                      <input
+                        type="search"
+                        value={search}
+                        placeholder="Find a student"
+                        onChange={(event) => setSearch(event.target.value)}
+                      />
+                    </label>
+
+                    <label className="dq-field">
+                      <span className="dq-sr">Learning level</span>
+                      <select
+                        className="dq-tr-select"
+                        aria-label="Learning level"
+                        value={levelFilter}
+                        onChange={(event) => setLevelFilter(event.target.value)}
+                      >
+                        <option value="all">All levels</option>
+                        {levels.map((level) => (
+                          <option key={level} value={level}>
+                            {level}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <label className="dq-field">
+                      <span className="dq-sr">Sort students</span>
+                      <select
+                        className="dq-tr-select"
+                        aria-label="Sort students"
+                        value={sortBy}
+                        onChange={(event) =>
+                          setSortBy(
+                            event.target.value as 'name' | 'points' | 'support',
+                          )
+                        }
+                      >
+                        <option value="name">Sort: Name (A–Z)</option>
+                        <option value="points">Sort: Highest points</option>
+                        <option value="support">Sort: Needs support</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <StudentPerformanceList
+                    students={shown}
+                    missions={chartMissions}
+                    selectedStudentId={pupil?.studentID ?? null}
+                    onSelectStudent={(student) =>
+                      void handleSelectStudent(student)
+                    }
+                    empty={
+                      search
+                        ? `No students match "${search}".`
+                        : 'No students match the selected filter.'
+                    }
+                    corner={
+                      <div className="class-corner">
+                        <h2 id="class-title">Class chart</h2>
+                      </div>
+                    }
+                  />
+                </>
+              )}
+
+              {waiting > 0 && (
+                <p className="class-waiting">
+                  {countText(waiting, 'student is', 'students are')} waiting for
+                  a class.{' '}
+                  <Link to="/teacher/students" className="dq-textlink">
+                    Add {waiting === 1 ? 'this student' : 'them'}
+                  </Link>
+                </p>
+              )}
+            </section>
+
+            {pupil && (
+              <div className="wall-side" ref={pupilRef}>
+                <StudentProgressPanel
+                  key={pupil.studentID}
+                  student={pupil}
+                  progress={pupilProgress}
+                  missions={chartMissions}
+                  badges={pupilBadges}
+                  loading={loadingProgress}
+                >
+                  <label className="dq-field">
+                    Teacher observation note (optional)
+                    <textarea
+                      className="dq-tr-textarea"
+                      value={teacherNote}
+                      maxLength={240}
+                      placeholder={`Add a note for ${pupil.name}...`}
+                      onChange={(event) => setTeacherNote(event.target.value)}
+                    />
+                  </label>
+                  <Button
+                    disabled={generatingStudentId === pupil.studentID}
+                    onClick={() => void handleGenerateReport(pupil, teacherNote)}
+                  >
+                    {generatingStudentId === pupil.studentID
+                      ? 'Generating...'
+                      : 'Generate Report'}
+                  </Button>
+                  <p className="pupil-message" role="status">
+                    {reportMessage}
+                  </p>
+                </StudentProgressPanel>
+              </div>
+            )}
+
+            <div className="wall-reports dq-stack">
+              <ClassInsightsCard
+                students={classStudents}
+                onSelectStudent={(student) => void handleSelectStudent(student)}
+              />
+
+              <ReportPreview
+                reports={reports}
+                deletingReportId={deletingReportId}
+                onDeleteReport={(id) => void handleDeleteReport(id)}
+              />
+              {deleteMessage && <p role="status">{deleteMessage}</p>}
+            </div>
+          </div>
         </>
       )}
     </div>

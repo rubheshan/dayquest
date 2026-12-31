@@ -14,13 +14,14 @@ const fake = vi.hoisted(() => ({
   rows: [] as Row[],
   loginError: null as { code: string } | null,
   signUpCalls: 0,
+    role: 'student',
   logoutError: null as { message: string } | null,
 }));
 
 vi.mock('../src/lib/supabase', () => ({
   supabase: {
     auth: {
-      signInWithPassword: async () => ({ error: fake.loginError }),
+            signInWithPassword: async () => ({ data: { user: { id: 'me' } }, error: fake.loginError }),
             signOut: async () => ({ error: fake.logoutError }),
       signUp: async () => {
         fake.signUpCalls += 1;
@@ -43,6 +44,10 @@ vi.mock('../src/lib/supabase', () => ({
       let changes: Record<string, unknown> | null = null;
       const query = {
         select: () => query,
+                maybeSingle: async () => ({
+          data: { id: 'me', username: 'user', full_name: 'User', role: fake.role },
+          error: null,
+        }),
         update: (values: Record<string, unknown>) => {
           changes = values;
           return query;
@@ -202,4 +207,28 @@ test('usability: a failed log out shows a message', async () => {
   );
   fireEvent.click(screen.getByRole('button', { name: 'Log out' }));
   expect(await screen.findByText(/Could not log out/)).toBeTruthy();
+});
+
+test('security: the teacher login does not let a student in', async () => {
+  fake.logoutError = null;
+  fake.role = 'student';
+  await expect(login('student3', 'secret123', 'teacher')).rejects.toThrow(
+    'This is not a teacher account.',
+  );
+  await expect(login('student3', 'secret123', 'student')).resolves.toBeUndefined();
+});
+
+test('usability: the teacher login has no sign-up button', async () => {
+  const { LoginPage } = await import('../src/features/authentication');
+  render(
+    <AuthContext.Provider value={{ user: null, loading: false, error: null }}>
+      <MemoryRouter>
+        <LoginPage />
+      </MemoryRouter>
+    </AuthContext.Provider>,
+  );
+  expect(screen.getByText('New student? Make an account')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: "I'm a teacher" }));
+  expect(screen.getByText('Teacher login')).toBeTruthy();
+  expect(screen.queryByText('New student? Make an account')).toBeNull();
 });
