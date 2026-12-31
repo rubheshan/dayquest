@@ -1,0 +1,262 @@
+/* Teacher Reporting Module styles — crafted to match DayQuest's crayon paper theme. */
+
+.dq-tr-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.dq-tr-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.dq-tr-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1.25rem;
+}
+
+.dq-tr-stat {
+  position: relative;
+  display: grid;
+  gap: 0.35rem;
+  padding: 1.25rem 1.35rem 1.15rem;
+  background: #fffdf6;
+  border: 2.5px solid #e4d4be;
+  border-radius: 1.25rem 1rem 1.35rem 0.95rem;
+}
+
+.dq-tr-stat--sun {
+  background: color-mix(in srgb, var(--yellow) 28%, #fffdf6);
+  border-color: #e6bf52;
+}
+
+.dq-tr-stat--mint {
+  background: #f2f9ef;
+  border-color: #c2dec0;
+}
+
+.dq-tr-stat--sky {
+  background: #eef6fd;
+  border-color: #bfd7ee;
+}
+
+.dq-tr-stat--coral {
+  background: #fff2ee;
+  border-color: #efc0b3;
+}
+
+.dq-tr-stat__label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--quiet);
+}
+
+.dq-tr-stat__value {
+  font-size: 2.65rem;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--cocoa);
+}
+
+.dq-tr-stat__hint {
+  font-size: 0.88rem;
+  color: var(--quiet);
+}
+
+/* Insights two-column layout */
+.dq-tr-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.75rem;
+}
+
+.dq-tr-subhead {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+/* Crayon progress bar */
+.dq-tr-bar-row {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.dq-tr-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.dq-tr-bar {
+  width: 100%;
+  height: 0.85rem;
+  border-radius: 999px;
+  background: #f1e6d6;
+  border: 2px solid #d9c6ad;
+  overflow: hidden;
+}
+
+.dq-tr-bar__fill {
+  height: 100%;
+  min-width: 0;
+  border-radius: 999px;
+  background: var(--yellow);
+  transition: width 0.25s ease;
+}
+
+.dq-tr-bar__fill--done {
+  background: #8fd18b;
+}
+
+/* Filter toolbar */
+.dq-tr-toolbar {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.4fr) repeat(2, minmax(150px, 1fr));
+  gap: 0.875rem 1rem;
+  align-items: end;
+}
+
+.dq-tr-select {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.45rem 0.75rem;
+  border: 2.5px solid #d6c3aa;
+  border-radius: 0.9rem;
+  background: #fffdf6;
+  color: var(--cocoa);
+  font: inherit;
+  font-size: 1rem;
+}
+
+/* Student performance row */
+.dq-tr-student-main {
+  display: grid;
+  gap: 0.45rem;
+  flex: 1 1 280px;
+}
+
+.dq-tr-student-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.dq-tr-avatar {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  background: var(--yellow);
+  border: 2px solid var(--cocoa);
+  font-weight: 700;
+  font-size: 1.05rem;
+  flex: none;
+}
+
+.dq-tr-mini-bar {
+  max-width: 15rem;
+}
+
+/* Badges shelf in progress panel */
+.dq-tr-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.dq-tr-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--yellow) 36%, #fffdf6);
+  border: 2px solid #e6bf52;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.dq-tr-badge-chip img {
+  width: 1.35rem;
+  height: 1.35rem;
+  object-fit: contain;
+}
+
+/* Quick report composer inside progress panel */
+.dq-tr-composer {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.15rem 1.25rem;
+  background: #fffdf6;
+  border: 2.5px dashed #d6c3aa;
+  border-radius: 1.1rem;
+}
+
+.dq-tr-textarea {
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 0.65rem 0.85rem;
+  border: 2.5px solid #d6c3aa;
+  border-radius: 0.9rem;
+  background: #ffffff;
+  color: var(--cocoa);
+  font: inherit;
+  font-size: 1rem;
+  resize: vertical;
+}
+
+/* Report card styling */
+.dq-tr-report-card {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.15rem 1.25rem;
+  background: #fffdf6;
+  border: 2.5px solid #e4d4be;
+  border-radius: 1.15rem;
+}
+
+.dq-tr-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dq-tr-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+@media (max-width: 720px) {
+  .dq-tr-toolbar {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .dq-header,
+  .dq-tr-hero__actions,
+  .dq-tr-toolbar,
+  .dq-tr-composer,
+  .dq-tr-report-actions button {
+    display: none !important;
+  }
+
+  .dq-page {
+    padding: 0;
+  }
+}

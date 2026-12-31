@@ -10,7 +10,9 @@ export interface ReportRecord {
   data: {
     completedTasksCount?: number;
     completedMissionsCount?: number;
+    earnedBadgesCount?: number;
     totalPoints?: number;
+    teacherNote?: string;
   } | null;
 }
 
@@ -22,7 +24,9 @@ export interface CreateReportInput {
   data: {
     completedTasksCount: number;
     completedMissionsCount: number;
+    earnedBadgesCount: number;
     totalPoints: number;
+    teacherNote?: string;
   };
 }
 
@@ -30,6 +34,13 @@ export interface ActivityCompletionRecord {
   studentID: string;
   taskName: string;
   completedAt: string;
+}
+
+export interface StudentBadgeRecord {
+  studentID: string;
+  badge: string;
+  points: number;
+  earnedAt: string;
 }
 
 /**
@@ -42,6 +53,7 @@ export interface TeacherReportingRepository {
   getAllMissionProgress(): Promise<MissionProgress[]>;
   getActivityCompletions(studentID?: string): Promise<ActivityCompletionRecord[]>;
   getMissionProgressByStudentId(studentID: string): Promise<MissionProgress[]>;
+  getStudentBadges(studentID?: string): Promise<StudentBadgeRecord[]>;
   getReports(): Promise<ReportRecord[]>;
   createReport(input: CreateReportInput): Promise<ReportRecord>;
   deleteReport(reportID: number): Promise<void>;
@@ -75,6 +87,15 @@ interface CompletionRow {
   activities: { task_name: string } | { task_name: string }[] | null;
 }
 
+interface StudentRewardRow {
+  student_id: string;
+  earned_at: string;
+  rewards:
+    | { badge: string | null; points: number }
+    | { badge: string | null; points: number }[]
+    | null;
+}
+
 interface ReportRow {
   id: number;
   teacher_id: string | null;
@@ -84,7 +105,9 @@ interface ReportRow {
   data: {
     completedTasksCount?: number;
     completedMissionsCount?: number;
+    earnedBadgesCount?: number;
     totalPoints?: number;
+    teacherNote?: string;
   } | null;
 }
 
@@ -130,6 +153,16 @@ function mapCompletionRow(row: CompletionRow): ActivityCompletionRecord {
     studentID: row.student_id,
     taskName: activity?.task_name ?? `Activity #${row.activity_id}`,
     completedAt: row.completed_at,
+  };
+}
+
+function mapBadgeRow(row: StudentRewardRow): StudentBadgeRecord {
+  const reward = firstOrNull(row.rewards);
+  return {
+    studentID: row.student_id,
+    badge: reward?.badge ?? 'Star Learner',
+    points: reward?.points ?? 0,
+    earnedAt: row.earned_at,
   };
 }
 
@@ -231,6 +264,25 @@ export const supabaseTeacherReportingRepository: TeacherReportingRepository = {
     }
 
     return ((data ?? []) as ProgressRow[]).map(mapMissionProgressRow);
+  },
+
+  async getStudentBadges(studentID?: string): Promise<StudentBadgeRecord[]> {
+    let query = supabase
+      .from('student_rewards')
+      .select('student_id, earned_at, rewards(badge, points)')
+      .order('earned_at', { ascending: false });
+
+    if (studentID) {
+      query = query.eq('student_id', studentID);
+    }
+
+    const { data, error } = await query;
+
+    if (error) {
+      throw new Error(`Failed to load student badges: ${error.message}`);
+    }
+
+    return ((data ?? []) as StudentRewardRow[]).map(mapBadgeRow);
   },
 
   async getReports(): Promise<ReportRecord[]> {

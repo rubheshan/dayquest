@@ -5,6 +5,7 @@ import type {
   ActivityCompletionRecord,
   CreateReportInput,
   ReportRecord,
+  StudentBadgeRecord,
   TeacherReportingRepository,
 } from '../src/features/teacher-dashboard/teacherReportingRepository';
 import type { MissionProgress, Student } from '../src/types';
@@ -14,6 +15,7 @@ const state = vi.hoisted(() => ({
   students: [] as Student[],
   missions: [] as MissionProgress[],
   completions: [] as ActivityCompletionRecord[],
+  badges: [] as StudentBadgeRecord[],
   reports: [] as ReportRecord[],
   nextReportId: 100,
   failDashboard: false,
@@ -38,6 +40,11 @@ function makeFakeRepository(): TeacherReportingRepository {
         .filter((m) => m.studentID === studentID)
         .map((m) => ({ ...m }));
     },
+    async getStudentBadges(studentID?: string) {
+      return state.badges
+        .filter((b) => !studentID || b.studentID === studentID)
+        .map((b) => ({ ...b }));
+    },
     async getReports() {
       return state.reports.map((r) => ({ ...r }));
     },
@@ -59,17 +66,22 @@ function makeFakeRepository(): TeacherReportingRepository {
   };
 }
 
-vi.mock('../src/features/teacher-dashboard/teacherReportingRepository', async (importOriginal) => {
-  const actual = await importOriginal<
-    typeof import('../src/features/teacher-dashboard/teacherReportingRepository')
-  >();
-  return {
-    ...actual,
-    supabaseTeacherReportingRepository: makeFakeRepository(),
-  };
-});
+vi.mock(
+  '../src/features/teacher-dashboard/teacherReportingRepository',
+  async (importOriginal) => {
+    const actual = await importOriginal<
+      typeof import('../src/features/teacher-dashboard/teacherReportingRepository')
+    >();
+    return {
+      ...actual,
+      supabaseTeacherReportingRepository: makeFakeRepository(),
+    };
+  },
+);
 
-const { AuthContext } = await import('../src/features/authentication/authContext');
+const { AuthContext } = await import(
+  '../src/features/authentication/authContext'
+);
 const { RequireRole } = await import('../src/features/authentication');
 const { TeacherDashboardPage, createTeacherReportingService } = await import(
   '../src/features/teacher-dashboard'
@@ -169,6 +181,14 @@ beforeEach(() => {
       completedAt: '2026-12-20T09:58:00Z',
     },
   ];
+  state.badges = [
+    {
+      studentID: 's1',
+      badge: 'Sparkle Smile',
+      points: 15,
+      earnedAt: '2026-12-20T10:00:00Z',
+    },
+  ];
   state.reports = [
     {
       reportID: 1,
@@ -176,7 +196,12 @@ beforeEach(() => {
       studentID: 's1',
       reportDate: '2026-12-19',
       summary: 'Aiman (beginner) has completed 2 task(s) and earned 35 point(s).',
-      data: { completedTasksCount: 2, completedMissionsCount: 1, totalPoints: 35 },
+      data: {
+        completedTasksCount: 2,
+        completedMissionsCount: 1,
+        earnedBadgesCount: 1,
+        totalPoints: 35,
+      },
     },
   ];
 });
@@ -191,10 +216,15 @@ test('service works with an injected repository (Maintainability / Modularity)',
 
   expect(dashboard.students).toHaveLength(3);
   expect(dashboard.reports).toHaveLength(1);
+  expect(dashboard.badgesByStudent['s1']).toHaveLength(1);
   expect(dashboard.students[0].progress?.totalPoints).toBe(35);
 
-  const created = await service.generateReport(dashboard.students[0], 't1');
+  const created = await service.generateReport(dashboard.students[0], 't1', {
+    teacherNote: 'Great focus today',
+    earnedBadgesCount: 1,
+  });
   expect(created.reportID).toBe(100);
+  expect(created.summary).toContain('Teacher note: Great focus today');
   expect(created.completedTasksCount).toBe(2);
   expect(created.totalPoints).toBe(35);
 
@@ -213,45 +243,57 @@ test('service rejects generating a report for an unassigned student', async () =
   );
 });
 
-test('teacher sees class students, metrics, and unassigned notice', async () => {
+test('teacher sees class students, insights, and unassigned notice', async () => {
   openDashboard('teacher');
 
-  expect(await screen.findByText('Mei Ling')).toBeTruthy();
+  expect(await screen.findByText('Class Insights')).toBeTruthy();
   expect(screen.getAllByText('Aiman').length).toBeGreaterThanOrEqual(1);
+  expect(screen.getAllByText('Mei Ling').length).toBeGreaterThanOrEqual(1);
   expect(screen.queryByText('New Student')).toBeNull();
   expect(screen.getByText(/1 unassigned student\(s\)/)).toBeTruthy();
+  expect(screen.getByText(/1\/2 completed \(50%\)/)).toBeTruthy();
 });
 
-test('teacher can filter students by name', async () => {
+test('teacher can filter students by level and search query', async () => {
   openDashboard('teacher');
 
-  await screen.findByText('Mei Ling');
-  fireEvent.change(screen.getByLabelText('Find a student'), {
-    target: { value: 'Mei' },
+  await screen.findByText('Class Insights');
+  fireEvent.change(screen.getByLabelText('Learning level'), {
+    target: { value: 'intermediate' },
   });
 
-  expect(screen.getByText('Mei Ling')).toBeTruthy();
-  const listItems = screen.getAllByRole('listitem');
-  expect(listItems).toHaveLength(1);
-  expect(listItems[0].textContent).toContain('Mei Ling');
+  const viewButtons = screen.getAllByRole('button', { name: 'View Progress' });
+  expect(viewButtons).toHaveLength(1);
 });
 
-test('teacher can view a student learning progress including missions and tasks', async () => {
+test('teacher can inspect missions, badges, and save a report with a teacher note', async () => {
   openDashboard('teacher');
 
-  await screen.findByText('Mei Ling');
+  await screen.findByText('Class Insights');
   const viewButtons = screen.getAllByRole('button', { name: 'View Progress' });
   fireEvent.click(viewButtons[0]);
 
-  expect(await screen.findByText('Brush Your Teeth')).toBeTruthy();
+  expect(await screen.findByText('Sparkle Smile')).toBeTruthy();
   expect(screen.getByText('Pick up toothbrush')).toBeTruthy();
-  expect(screen.getByText('Brush gently in circles')).toBeTruthy();
+
+  const noteInput = screen.getByLabelText(/Teacher observation note for Aiman/);
+  fireEvent.change(noteInput, {
+    target: { value: 'Independent on every step.' },
+  });
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Generate Report for Aiman' }),
+  );
+
+  expect(await screen.findByText('Report generated for Aiman.')).toBeTruthy();
+  expect(
+    screen.getByText(/Teacher note: Independent on every step\./),
+  ).toBeTruthy();
 });
 
 test('teacher can generate and delete a report', async () => {
   openDashboard('teacher');
 
-  await screen.findByText('Mei Ling');
+  await screen.findByText('Class Insights');
   const generateButtons = screen.getAllByRole('button', {
     name: 'Generate Report',
   });

@@ -6,21 +6,21 @@ Maps to the Assignment 1 report: classes `Teacher` and `Report` (Section 2.1), t
 
 | Use case | Who | Where |
 |---|---|---|
-| View Dashboard | Teacher | `features/teacher-dashboard/TeacherDashboardPage.tsx` |
-| Monitor Student Performance | Teacher | `features/teacher-dashboard/StudentPerformanceList.tsx` |
-| View Learning Progress | Teacher | `features/teacher-dashboard/StudentProgressPanel.tsx` |
-| Generate & Delete Report | Teacher | `features/teacher-dashboard/ReportPreview.tsx`, `teacherService.ts` |
+| View Dashboard & Class Insights | Teacher | `features/teacher-dashboard/TeacherDashboardPage.tsx`, `ClassInsightsCard.tsx` |
+| Monitor Student Performance (search, filter, sort) | Teacher | `features/teacher-dashboard/StudentPerformanceList.tsx` |
+| View Learning Progress (missions, badges, activities) | Teacher | `features/teacher-dashboard/StudentProgressPanel.tsx` |
+| Generate, Annotate, Print, Download & Delete Reports | Teacher | `features/teacher-dashboard/ReportPreview.tsx`, `teacherService.ts` |
 | Export Class Summary (CSV) | Teacher | `features/teacher-dashboard/reportSummary.ts` |
 
-Only students assigned to the signed-in teacher appear in the class monitoring list (unassigned students are linked to Manage Students). Reports store a snapshot of completed tasks, completed missions, and total points in `reports.data` so saved evaluations stay accurate over time.
+Only students assigned to the signed-in teacher appear in the class monitoring list (unassigned students are linked to Manage Students). Reports store a snapshot of completed tasks, completed missions, earned badges, total points, and optional teacher observation notes inside `reports.data`.
 
 ## How it fits together
 
 | Layer | File | Job |
 |---|---|---|
-| Screen & UI | `TeacherDashboardPage.tsx`, `StudentPerformanceList.tsx`, `StudentProgressPanel.tsx`, `ReportPreview.tsx` | Displays overview metrics, searchable student list, mission/activity progress breakdown, and saved reports |
-| Reporting Service | `teacherService.ts`, `reportSummary.ts` | Aggregates `Student`, `Progress`, and `Report` records, builds evaluation summaries, and formats safe CSV exports |
-| Repository | `teacherReportingRepository.ts` | Defines `TeacherReportingRepository` interface and Supabase implementation for `students`, `progress`, `activity_completions`, and `reports` |
+| Screen & UI | `TeacherDashboardPage.tsx`, `ClassInsightsCard.tsx`, `StudentPerformanceList.tsx`, `StudentProgressPanel.tsx`, `ReportPreview.tsx`, `teacherDashboard.css` | Displays KPI stat tiles, mission completion bars, support highlights, searchable/sortable student rows, badges & progress panel, and printable/downloadable reports |
+| Reporting Service | `teacherService.ts`, `reportSummary.ts` | Aggregates `Student`, `Progress`, `student_rewards`, and `Report` records, computes class insights, builds evaluation summaries, and formats printable text and safe CSV exports |
+| Repository | `teacherReportingRepository.ts` | Defines `TeacherReportingRepository` interface and Supabase implementation for `students`, `progress`, `activity_completions`, `student_rewards`, and `reports` |
 
 ## Quality attributes and evidence
 
@@ -36,4 +36,4 @@ node --test tests/reportSummary.test.ts && npx vitest run tests/teacherReporting
 
 ## Difference from the report
 
-The Assignment 1 report shows a separate application server hosting the `Teacher-reporting` and `Repositories` packages. In this prototype, Supabase provides the REST API and Postgres RLS enforcement (`is_teacher_of`, `reports: teacher create/read/delete`), while the repository and service layers are cleanly separated in TypeScript.
+The Assignment 1 report shows a separate application server hosting the `Teacher-reporting` and `Repositories` packages. In this prototype, Supabase provides the REST API and Postgres RLS enforcement (`is_teacher_of`, `student_rewards: teacher reads`, `reports: teacher create/read/delete`), while the repository and service layers are cleanly separated in TypeScript.

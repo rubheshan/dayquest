@@ -2,16 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Card } from '../../components';
 import { useAuth } from '../authentication';
 import type { Progress, Report, StudentPerformance } from '../../types';
+import { ClassInsightsCard } from './ClassInsightsCard';
 import { ReportPreview } from './ReportPreview';
 import { StudentPerformanceList } from './StudentPerformanceList';
 import { StudentProgressPanel } from './StudentProgressPanel';
+import { computeClassInsights, toCsv } from './reportSummary';
+import type { StudentBadgeRecord } from './teacherReportingRepository';
 import {
   deleteReport,
   generateReport,
   viewDashboard,
-  viewLearningProgress,
+  viewStudentDetails,
 } from './teacherService';
-import { toCsv } from './reportSummary';
+import './teacherDashboard.css';
 
 function downloadCsv(text: string) {
   const url = URL.createObjectURL(
@@ -29,11 +32,17 @@ export function TeacherDashboardPage() {
   const teacherID = user?.teacherID ?? null;
 
   const [students, setStudents] = useState<StudentPerformance[]>([]);
+  const [badgesByStudent, setBadgesByStudent] = useState<
+    Record<string, StudentBadgeRecord[]>
+  >({});
   const [reports, setReports] = useState<Report[]>([]);
   const [selectedStudent, setSelectedStudent] =
     useState<StudentPerformance | null>(null);
   const [selectedProgress, setSelectedProgress] = useState<Progress | null>(
     null,
+  );
+  const [selectedBadges, setSelectedBadges] = useState<StudentBadgeRecord[]>(
+    [],
   );
   const [loadingDashboard, setLoadingDashboard] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState(false);
@@ -53,10 +62,12 @@ export function TeacherDashboardPage() {
     latestSelection.current = null;
     setSelectedStudent(null);
     setSelectedProgress(null);
+    setSelectedBadges([]);
 
     try {
       const data = await viewDashboard();
       setStudents(data.students);
+      setBadgesByStudent(data.badgesByStudent);
       setReports(data.reports);
     } catch (err) {
       setErrorMessage(
@@ -76,6 +87,7 @@ export function TeacherDashboardPage() {
       .then((data) => {
         if (!active) return;
         setStudents(data.students);
+        setBadgesByStudent(data.badgesByStudent);
         setReports(data.reports);
       })
       .catch((err: unknown) => {
@@ -104,9 +116,10 @@ export function TeacherDashboardPage() {
     setErrorMessage(null);
 
     try {
-      const progress = await viewLearningProgress(student.studentID);
+      const details = await viewStudentDetails(student.studentID);
       if (latestSelection.current !== student.studentID) return;
-      setSelectedProgress(progress);
+      setSelectedProgress(details.progress);
+      setSelectedBadges(details.badges);
     } catch (err) {
       if (latestSelection.current !== student.studentID) return;
       setErrorMessage(
@@ -115,6 +128,7 @@ export function TeacherDashboardPage() {
           : 'Unable to load student learning progress.',
       );
       setSelectedProgress(student.progress);
+      setSelectedBadges(badgesByStudent[student.studentID] ?? []);
     } finally {
       if (latestSelection.current === student.studentID) {
         setLoadingProgress(false);
@@ -122,13 +136,19 @@ export function TeacherDashboardPage() {
     }
   }
 
-  async function handleGenerateReport(student: StudentPerformance) {
+  async function handleGenerateReport(
+    student: StudentPerformance,
+    teacherNote?: string,
+  ) {
     setGeneratingStudentId(student.studentID);
     setErrorMessage(null);
     setStatusMessage(null);
 
     try {
-      const createdReport = await generateReport(student, teacherID);
+      const createdReport = await generateReport(student, teacherID, {
+        teacherNote,
+        earnedBadgesCount: badgesByStudent[student.studentID]?.length ?? 0,
+      });
       setReports((prev) => [createdReport, ...prev]);
       setStatusMessage(`Report generated for ${student.name}.`);
     } catch (err) {
@@ -165,6 +185,7 @@ export function TeacherDashboardPage() {
     (student) => student.teacherID === null,
   ).length;
 
+  const insights = computeClassInsights(classStudents);
   const totalCompletedTasks = classStudents.reduce(
     (sum, student) => sum + (student.progress?.completedTasks.length ?? 0),
     0,
@@ -176,19 +197,23 @@ export function TeacherDashboardPage() {
         .length ?? 0),
     0,
   );
+  const totalBadgesEarned = classStudents.reduce(
+    (sum, student) => sum + (badgesByStudent[student.studentID]?.length ?? 0),
+    0,
+  );
 
   return (
     <div className="dq-page">
-      <div className="dq-row dq-row--between">
+      <div className="dq-tr-hero">
         <div className="dq-page__header">
           <h1>Teacher Dashboard</h1>
           <p>
-            Monitor student performance, view learning progress, and generate
-            reports.
+            Monitor class performance, inspect student missions and badges, and
+            generate progress reports.
           </p>
         </div>
 
-        <div className="dq-row">
+        <div className="dq-tr-hero__actions">
           <Button
             variant="outline"
             disabled={loadingDashboard || classStudents.length === 0}
@@ -219,29 +244,54 @@ export function TeacherDashboardPage() {
         </div>
       )}
 
-      <div className="dq-grid">
-        <Card title="Students Monitored">
-          <p className="dq-metric">{classStudents.length}</p>
-        </Card>
-        <Card title="Completed Tasks">
-          <p className="dq-metric">{totalCompletedTasks}</p>
-        </Card>
-        <Card title="Completed Missions">
-          <p className="dq-metric">{totalCompletedMissions}</p>
-        </Card>
-        <Card title="Generated Reports">
-          <p className="dq-metric">{reports.length}</p>
-        </Card>
+      <div className="dq-tr-stats">
+        <div className="dq-tr-stat dq-tr-stat--sun">
+          <span className="dq-tr-stat__label">Students Monitored</span>
+          <span className="dq-tr-stat__value">{classStudents.length}</span>
+          <span className="dq-tr-stat__hint">
+            {insights.activeStudentsCount} active in missions
+          </span>
+        </div>
+
+        <div className="dq-tr-stat dq-tr-stat--mint">
+          <span className="dq-tr-stat__label">Average Points</span>
+          <span className="dq-tr-stat__value">{insights.averagePoints}</span>
+          <span className="dq-tr-stat__hint">
+            {totalCompletedTasks} tasks • {totalBadgesEarned} badges
+          </span>
+        </div>
+
+        <div className="dq-tr-stat dq-tr-stat--sky">
+          <span className="dq-tr-stat__label">Completed Missions</span>
+          <span className="dq-tr-stat__value">{totalCompletedMissions}</span>
+          <span className="dq-tr-stat__hint">
+            {insights.studentsNeedingSupport.length} need support
+          </span>
+        </div>
+
+        <div className="dq-tr-stat dq-tr-stat--coral">
+          <span className="dq-tr-stat__label">Generated Reports</span>
+          <span className="dq-tr-stat__value">{reports.length}</span>
+          <span className="dq-tr-stat__hint">Saved to PPDK records</span>
+        </div>
       </div>
 
       {loadingDashboard ? (
         <Card title="Loading Dashboard">
-          <p className="dq-muted">Retrieving student performance and reports...</p>
+          <p className="dq-muted">
+            Retrieving student performance, badges, and reports...
+          </p>
         </Card>
       ) : (
         <>
+          <ClassInsightsCard
+            students={classStudents}
+            onSelectStudent={(student) => void handleSelectStudent(student)}
+          />
+
           <StudentPerformanceList
             students={classStudents}
+            badgesByStudent={badgesByStudent}
             unassignedCount={unassignedCount}
             selectedStudentId={selectedStudent?.studentID ?? null}
             generatingStudentId={generatingStudentId}
@@ -250,9 +300,17 @@ export function TeacherDashboardPage() {
           />
 
           <StudentProgressPanel
-            studentName={selectedStudent?.name ?? null}
+            student={selectedStudent}
             progress={selectedProgress}
+            badges={selectedBadges}
             loading={loadingProgress}
+            generating={
+              selectedStudent !== null &&
+              generatingStudentId === selectedStudent.studentID
+            }
+            onGenerateReportWithNote={(student, note) =>
+              handleGenerateReport(student, note)
+            }
           />
 
           <ReportPreview
